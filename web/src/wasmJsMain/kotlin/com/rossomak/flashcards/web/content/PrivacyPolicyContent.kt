@@ -60,15 +60,17 @@ val PrivacyPolicyDocument = LegalDocument(
                 BulletList(
                     listOf(
                         "<strong>ElevenLabs</strong>, which transcribes the audio to text;",
-                        "<strong>Google Vertex AI (Gemini)</strong>, which grades the transcript against the flashcard's expected answer.",
+                        "<strong>Google Vertex AI (Gemini)</strong>, which is asked to remove filler words and personal details from the " +
+                            "transcript, then grades it against the flashcard's expected answer.",
                     ),
                 ),
                 Paragraph(
                     "Our server does not store your audio or transcripts. It discards them once your answer is graded. " +
                         "ElevenLabs may keep the transformed audio and its transcript, and may use them to improve its services, " +
                         "including its AI models, under its own terms and privacy policy. " +
-                        "We send it only the audio, without your name, email address or account ID. Google processes the " +
-                        "transcript under its own terms and privacy policy.",
+                        "We do not attach your name, email address or account ID to the audio. Anything you say in an answer is " +
+                        "part of it, so avoid saying personal information. Google processes the transcript under its own terms " +
+                        "and privacy policy.",
                 ),
             ),
         ),
