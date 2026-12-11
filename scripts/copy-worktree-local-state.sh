@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Copies/links gitignored local state -- secrets (local.properties,
 # google-services.json, service-account/cred JSONs, signing keystores) and
-# the graphify-out/ and graft/ knowledge graphs -- from this checkout into a
-# freshly created worktree, so the app builds there and graft/graphify
-# queries work without re-fetching credentials or rebuilding either graph
-# by hand.
+# the graphify-out/ and graft/ knowledge graphs, plus the local-only
+# .trail/learnings/ notes -- from this checkout into a freshly created
+# worktree, so the app builds there and graft/graphify queries work without
+# re-fetching credentials or rebuilding either graph by hand.
 #
 # Usage:
 #   scripts/copy-worktree-local-state.sh <path-to-worktree>
@@ -22,6 +22,10 @@
 # has a real directory (not a
 # symlink) at either path, this refuses to touch it even with -f -- that's
 # that worktree's own graph state, not a copyable secret.
+#
+# .trail/learnings/ is symlinked the same way, so a note written in any
+# worktree lands in this checkout and survives the worktree's removal.
+# .trail/cache/ stays per worktree.
 
 set -euo pipefail
 
@@ -116,10 +120,14 @@ link_shared_dir() {
     return 0
   fi
 
+  mkdir -p "$(dirname "$dst_dir")"
   ln -s "$src_dir" "$dst_dir"
   echo "linked: $name -> $src_dir"
 }
 link_shared_dir "graphify-out"
 link_shared_dir "graft"
+
+# --- shared local-only notes (symlink, not copy) ---
+link_shared_dir ".trail/learnings"
 
 echo "done."
