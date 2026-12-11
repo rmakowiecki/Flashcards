@@ -6,7 +6,7 @@ import com.rossomak.flashcards.web.content.LegalBlock.Paragraph
 /** The Privacy Policy linked from the Play Console listing and the app's Account screen. */
 val PrivacyPolicyDocument = LegalDocument(
     title = "Flashcards Privacy Policy",
-    subtitle = "Last updated: November 12, 2026",
+    subtitle = "Last updated: December 11, 2026",
     intro = listOf(
         "This policy explains what data the Flashcards Android app (\"the app\", \"we\") collects, why, who processes it, and how you can delete it.",
     ),
@@ -64,8 +64,11 @@ val PrivacyPolicyDocument = LegalDocument(
                     ),
                 ),
                 Paragraph(
-                    "We do not store your audio or transcripts. Our server discards them once your answer is graded. ElevenLabs and " +
-                        "Google process this data under their own terms and privacy policies.",
+                    "Our server does not store your audio or transcripts. It discards them once your answer is graded. " +
+                        "ElevenLabs may keep the transformed audio and its transcript, and may use them to improve its services, " +
+                        "including its AI models, under its own terms and privacy policy. " +
+                        "We send it only the audio, without your name, email address or account ID. Google processes the " +
+                        "transcript under its own terms and privacy policy.",
                 ),
             ),
         ),

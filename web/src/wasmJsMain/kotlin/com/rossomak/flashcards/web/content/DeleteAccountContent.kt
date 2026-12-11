@@ -58,7 +58,9 @@ val DeleteAccountDocument = LegalDocument(
             title = "What we keep",
             blocks = listOf(
                 Paragraph(
-                    "We keep no account or study data after deletion. We never store your voice answers or their transcripts, so we hold none to delete.",
+                    "We keep no account or study data after deletion. Our server never stores your voice answers or their transcripts, " +
+                        "so we hold none to delete. ElevenLabs, which transcribes them, may keep the transformed audio and its transcript, " +
+                        "and may use them to improve its services, under its own privacy policy. We send it no name, email address or account ID with them.",
                 ),
                 Paragraph("Support emails you sent us stay in our inbox until you ask us to delete them."),
                 Paragraph(
