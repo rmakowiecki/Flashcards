@@ -123,7 +123,7 @@
     <string name="preview_session_empty_state_message">Nothing meets the current filters. Reset them to try again.</string>
     <string name="preview_session_empty_state_reset_button">Reset filters</string>
     <string name="preview_session_voice_answering_info_title">Voice answering &amp; your privacy</string>
-    <string name="preview_session_voice_answering_info_message">Voice answering listens through your microphone while a Rated session with voice answering is running. By using it, you agree that your spoken answers are recorded and sent to an external speech-recognition service to be transcribed. They are used only to transcribe and grade your answer.</string>
+    <string name="preview_session_voice_answering_info_message">Voice answering listens through your microphone while a Rated session with voice answering is running. By using it, you agree that your spoken answers are recorded and sent to ElevenLabs, an external speech-recognition service, to be transcribed. We use them only to transcribe and grade your answer. ElevenLabs may keep them and use them to improve its services. Avoid saying personal information in your answers.</string>
     <string name="preview_session_voice_answering_info_ok_button">OK</string>
     <string name="preview_session_mic_permission_empty_state_title">Microphone access is off</string>
     <string name="preview_session_mic_permission_empty_state_message">Voice answering needs the microphone. Allow it in system settings, then tap Start, or study this session with manual rating.</string>

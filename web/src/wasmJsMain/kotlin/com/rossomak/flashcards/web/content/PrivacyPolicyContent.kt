@@ -6,7 +6,7 @@ import com.rossomak.flashcards.web.content.LegalBlock.Paragraph
 /** The Privacy Policy linked from the Play Console listing and the app's Account screen. */
 val PrivacyPolicyDocument = LegalDocument(
     title = "Flashcards Privacy Policy",
-    subtitle = "Last updated: November 12, 2026",
+    subtitle = "Last updated: December 11, 2026",
     intro = listOf(
         "This policy explains what data the Flashcards Android app (\"the app\", \"we\") collects, why, who processes it, and how you can delete it.",
     ),
@@ -60,12 +60,17 @@ val PrivacyPolicyDocument = LegalDocument(
                 BulletList(
                     listOf(
                         "<strong>ElevenLabs</strong>, which transcribes the audio to text;",
-                        "<strong>Google Vertex AI (Gemini)</strong>, which grades the transcript against the flashcard's expected answer.",
+                        "<strong>Google Vertex AI (Gemini)</strong>, which is asked to remove filler words and personal details from the " +
+                            "transcript, then grades it against the flashcard's expected answer.",
                     ),
                 ),
                 Paragraph(
-                    "We do not store your audio or transcripts. Our server discards them once your answer is graded. ElevenLabs and " +
-                        "Google process this data under their own terms and privacy policies.",
+                    "Our server does not store your audio or transcripts. It discards them once your answer is graded. " +
+                        "ElevenLabs may keep the transformed audio and its transcript, and may use them to improve its services, " +
+                        "including its AI models, under its own terms and privacy policy. " +
+                        "We do not attach your name, email address or account ID to the audio. Anything you say in an answer is " +
+                        "part of it, so avoid saying personal information. Google processes the transcript under its own terms " +
+                        "and privacy policy.",
                 ),
             ),
         ),
