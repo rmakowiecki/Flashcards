@@ -537,6 +537,14 @@ class RatedSessionReducerTest {
     }
 
     @Test
+    fun `a daily limit rejection under a dialog leaves the session paused when the dialog closes`() {
+        val paused = voiceSession().grading().temporarilyPaused().after(RatedSessionInput.DailyVoiceLimitReached)
+
+        paused.isPausedTemporarily shouldBe false
+        reducer.reduce(paused, TemporaryPauseEnded).effects.shouldBeEmpty()
+    }
+
+    @Test
     fun `play after a daily limit rejection starts voice answering again from the question`() {
         val paused = voiceSession().grading().after(RatedSessionInput.DailyVoiceLimitReached)
             .after(NoticeFinished(SpokenNotice.DailyLimitReached), PlaybackChanged(VoicePlaybackState(isActive = true, isPlaying = false)))

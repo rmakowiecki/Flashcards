@@ -229,8 +229,9 @@ internal fun RatedTransitionBuilder.onCaptureFailed() {
 
 /**
  * The notice being spoken keeps speaking; everything else of the round stops. The player is paused
- * even when it already is, which drops an auto-resume it has pending from a lost audio focus: only
- * a play through the session may resume, and it resumes voice answering.
+ * even when it already is, which drops an auto-resume it has pending from a lost audio focus, and a
+ * temporary pause ends here too, so a closing dialog plays nothing: only a play through the session
+ * may resume, and it resumes voice answering.
  */
 private fun RatedTransitionBuilder.pauseVoiceAnswering(reason: VoiceAnswerPauseReason) {
     emit(RatedSessionEffect.PausePlayback)
@@ -241,6 +242,7 @@ private fun RatedTransitionBuilder.pauseVoiceAnswering(reason: VoiceAnswerPauseR
         round = VoiceAnswerRound(),
         isPausedAtAdvancePoint = false,
         isHeldAtAdvancePoint = false,
+        isPausedTemporarily = false,
         isPausedWhileGrading = false,
         isPausedAfterFeedback = false,
     )

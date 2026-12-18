@@ -19,7 +19,8 @@ limit as `dailyVoiceLimit` on their Premium record.
 after App Check, the Premium check and the payload checks, and before transcription. A refused caller is
 never counted. An answer whose grading later fails still counts, since its cost may already be spent.
 The transaction stops two concurrent answers from both taking the last one, so no per-minute rate limit
-is needed.
+is needed. The stored day never moves back: an answer that read the clock before midnight but commits
+after one from the new day counts on the new day.
 
 **The day is UTC, known only to the server.** The app sends no day or timezone, so there is nothing to
 trust or forge. The notice says "tomorrow" and names no time.
@@ -30,7 +31,8 @@ Premium check, and switches a User at the limit to manual rating. A read that fa
 Voice Answering anyway: the server still decides.
 
 **Mid-session, the limit pauses Voice Answering; it never switches delivery.** The function rejects with
-`resource-exhausted`. The app maps it to its own grading result, `VoiceAnswerGradingEvent.DailyLimitReached`,
+`resource-exhausted`. On the streamed call the SDK reports every server error as `INTERNAL`, so the app
+reads the status from the error's details. It maps it to its own grading result, `VoiceAnswerGradingEvent.DailyLimitReached`,
 not to a grading failure, so it is the one refusal whose cause is told to the User. Voice answering pauses on the current card, like a microphone
 failure: no re-insertion, no Attempt used, no change to the in-a-row counts. Play asks the server again.
 A session's delivery stays fixed ([ADR-0030](0030-preview-session-settings-sheet.md)).
@@ -56,3 +58,6 @@ A session's delivery stays fixed ([ADR-0030](0030-preview-session-settings-sheet
   Their first answer is refused mid-session and voice answering pauses.
 - The debug voice tab's transcribe-only calls count, since they reach the same paid services.
 - Every graded answer costs one extra transaction with two reads and one write.
+- The transaction checks Premium again on the record it already reads, and writes nothing without it.
+  An answer that passed the Premium check just before Account Deletion removed the record cannot then
+  recreate the counter for a deleted User, and an answer whose Premium was revoked mid-call is refused.

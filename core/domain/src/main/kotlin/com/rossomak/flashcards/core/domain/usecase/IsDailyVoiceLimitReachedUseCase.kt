@@ -13,9 +13,7 @@ class IsDailyVoiceLimitReachedUseCase @Inject constructor(
     private val clock: Clock,
 ) : NoParamUseCase<Result<Boolean>> {
 
-    override suspend fun invoke(): Result<Boolean> {
-        val todayUtc = LocalDate.now(clock.withZone(ZoneOffset.UTC))
-        return dailyVoiceLimitRepository.getDailyVoiceLimitCounter()
-            .map { counter -> counter?.isLimitReachedOn(todayUtc) == true }
-    }
+    // The day is read after the counter, so a read that ends past midnight UTC judges the new day.
+    override suspend fun invoke(): Result<Boolean> = dailyVoiceLimitRepository.getDailyVoiceLimitCounter()
+        .map { counter -> counter?.isLimitReachedOn(LocalDate.now(clock.withZone(ZoneOffset.UTC))) == true }
 }

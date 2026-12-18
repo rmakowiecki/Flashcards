@@ -25,9 +25,9 @@ import com.rossomak.flashcards.core.domain.session.RatedSessionInput.AudioEnviro
 import com.rossomak.flashcards.core.domain.session.RatedSessionInput.BlipElapsed
 import com.rossomak.flashcards.core.domain.session.RatedSessionInput.CaptureFailed
 import com.rossomak.flashcards.core.domain.session.RatedSessionInput.CardSkipped
+import com.rossomak.flashcards.core.domain.session.RatedSessionInput.DailyVoiceLimitReached
 import com.rossomak.flashcards.core.domain.session.RatedSessionInput.FeedbackSkipRequested
 import com.rossomak.flashcards.core.domain.session.RatedSessionInput.GateTailElapsed
-import com.rossomak.flashcards.core.domain.session.RatedSessionInput.DailyVoiceLimitReached
 import com.rossomak.flashcards.core.domain.session.RatedSessionInput.GradingFailed
 import com.rossomak.flashcards.core.domain.session.RatedSessionInput.ManualRatingHoldElapsed
 import com.rossomak.flashcards.core.domain.session.RatedSessionInput.ManualRatingSubmitted

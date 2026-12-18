@@ -1,13 +1,10 @@
 package com.rossomak.flashcards.feature.study.preview
 
-import com.rossomak.flashcards.core.domain.model.DailyVoiceLimitCounter
-import java.time.ZoneOffset
-import java.time.LocalDate
-import java.time.Clock
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.rossomak.flashcards.core.domain.model.AppPermission
 import com.rossomak.flashcards.core.domain.model.Category
+import com.rossomak.flashcards.core.domain.model.DailyVoiceLimitCounter
 import com.rossomak.flashcards.core.domain.model.Flashcard
 import com.rossomak.flashcards.core.domain.model.FlashcardSortOrder
 import com.rossomak.flashcards.core.domain.model.PermissionStatus
@@ -23,7 +20,7 @@ import com.rossomak.flashcards.core.domain.model.StudySessionPreferences
 import com.rossomak.flashcards.core.domain.model.Subcategory
 import com.rossomak.flashcards.core.domain.model.VoiceLabel
 import com.rossomak.flashcards.core.domain.model.VoiceSettings as SavedVoiceSettings
-import com.rossomak.flashcards.core.domain.repository.FakeDailyVoiceLimitRepository
+import com.rossomak.flashcards.core.domain.repository.DailyVoiceLimitRepository
 import com.rossomak.flashcards.core.domain.repository.FakeFlashcardRepository
 import com.rossomak.flashcards.core.domain.repository.FakeNetworkAvailabilityGateway
 import com.rossomak.flashcards.core.domain.repository.FakePermissionGateway
@@ -74,11 +71,16 @@ import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
+import java.time.Clock
+import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlin.random.Random
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -103,7 +105,9 @@ class PreviewStudySessionViewModelTest {
     private val userPreferencesRepository = FakeUserPreferencesRepository()
     private val permissionGateway = FakePermissionGateway()
     private val premiumRepository = FakePremiumRepository()
-    private val dailyVoiceLimitRepository = FakeDailyVoiceLimitRepository()
+    private val dailyVoiceLimitRepository: DailyVoiceLimitRepository = mockk {
+        coEvery { getDailyVoiceLimitCounter() } returns Result.success(null)
+    }
     private val networkAvailabilityGateway = FakeNetworkAvailabilityGateway()
     private val voiceSettingsController: VoiceSettingsController = mockk(relaxed = true)
 
@@ -2076,7 +2080,7 @@ class PreviewStudySessionViewModelTest {
     fun `Start with voice answering at the Daily Voice Limit turns it off with its own message before any microphone prompt`() =
         runTest(mainDispatcherRule.testDispatcher) {
             markVoiceAnsweringInfoSeen()
-            dailyVoiceLimitRepository.counterResult =
+            coEvery { dailyVoiceLimitRepository.getDailyVoiceLimitCounter() } returns
                 Result.success(DailyVoiceLimitCounter(day = LocalDate.now(ZoneOffset.UTC), count = DAILY_VOICE_LIMIT, limit = DAILY_VOICE_LIMIT))
             val viewModel = createVoiceAnsweringViewModel()
 
@@ -2097,7 +2101,7 @@ class PreviewStudySessionViewModelTest {
     fun `Start with voice answering asks for the microphone when the Daily Voice Limit cannot be read`() =
         runTest(mainDispatcherRule.testDispatcher) {
             markVoiceAnsweringInfoSeen()
-            dailyVoiceLimitRepository.counterResult = Result.failure(IllegalStateException("timed out"))
+            coEvery { dailyVoiceLimitRepository.getDailyVoiceLimitCounter() } returns Result.failure(IllegalStateException("timed out"))
             val viewModel = createVoiceAnsweringViewModel()
 
             viewModel.onStartSession()
@@ -2117,7 +2121,7 @@ class PreviewStudySessionViewModelTest {
             viewModel.onStartSession()
             advanceUntilIdle()
 
-            dailyVoiceLimitRepository.getCounterCallCount shouldBe 0
+            coVerify(exactly = 0) { dailyVoiceLimitRepository.getDailyVoiceLimitCounter() }
         }
 
     @Test
