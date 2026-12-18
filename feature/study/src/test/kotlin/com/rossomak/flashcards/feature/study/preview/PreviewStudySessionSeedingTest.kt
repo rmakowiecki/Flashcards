@@ -5,6 +5,7 @@ import com.rossomak.flashcards.core.domain.model.FlashcardSortOrder
 import com.rossomak.flashcards.core.domain.model.SessionSourceType.SingleSubcategory
 import com.rossomak.flashcards.core.domain.model.StudyMode
 import com.rossomak.flashcards.core.domain.model.StudySessionPreferences
+import com.rossomak.flashcards.core.domain.repository.DailyVoiceLimitRepository
 import com.rossomak.flashcards.core.domain.repository.FakeFlashcardRepository
 import com.rossomak.flashcards.core.domain.repository.FakeNetworkAvailabilityGateway
 import com.rossomak.flashcards.core.domain.repository.FakePermissionGateway
@@ -16,6 +17,7 @@ import com.rossomak.flashcards.core.domain.usecase.GetCategoryUseCase
 import com.rossomak.flashcards.core.domain.usecase.GetFlashcardsUseCase
 import com.rossomak.flashcards.core.domain.usecase.GetPremiumUseCase
 import com.rossomak.flashcards.core.domain.usecase.GetSubcategoriesUseCase
+import com.rossomak.flashcards.core.domain.usecase.IsDailyVoiceLimitReachedUseCase
 import com.rossomak.flashcards.core.domain.usecase.ObserveInternetAvailabilityUseCase
 import com.rossomak.flashcards.core.domain.usecase.ObservePermissionStatusUseCase
 import com.rossomak.flashcards.core.domain.usecase.ObservePremiumUseCase
@@ -35,10 +37,12 @@ import com.rossomak.flashcards.feature.study.PreviewStudySessionRoute
 import com.rossomak.flashcards.feature.study.preview.PreviewDialog.SessionMode
 import com.rossomak.flashcards.testutil.MainDispatcherRule
 import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
+import java.time.Clock
 import kotlin.random.Random
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -66,6 +70,9 @@ class PreviewStudySessionSeedingTest {
     private val userPreferencesRepository = FakeUserPreferencesRepository()
     private val permissionGateway = FakePermissionGateway()
     private val premiumRepository = FakePremiumRepository()
+    private val dailyVoiceLimitRepository: DailyVoiceLimitRepository = mockk {
+        coEvery { getDailyVoiceLimitCounter() } returns Result.success(null)
+    }
     private val networkAvailabilityGateway = FakeNetworkAvailabilityGateway()
     private val voiceSettingsController: VoiceSettingsController = mockk(relaxed = true)
 
@@ -117,6 +124,7 @@ class PreviewStudySessionSeedingTest {
         RequestPermissionUseCase(permissionGateway),
         ObservePremiumUseCase(premiumRepository),
         GetPremiumUseCase(premiumRepository),
+        IsDailyVoiceLimitReachedUseCase(dailyVoiceLimitRepository, Clock.systemUTC()),
         ObserveInternetAvailabilityUseCase(networkAvailabilityGateway),
         voiceSettingsController,
     )

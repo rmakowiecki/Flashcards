@@ -16,6 +16,7 @@ import com.rossomak.flashcards.core.domain.model.orderedBy
 import com.rossomak.flashcards.core.domain.usecase.GetCategoryUseCase
 import com.rossomak.flashcards.core.domain.usecase.GetPremiumUseCase
 import com.rossomak.flashcards.core.domain.usecase.GetSubcategoriesUseCase
+import com.rossomak.flashcards.core.domain.usecase.IsDailyVoiceLimitReachedUseCase
 import com.rossomak.flashcards.core.domain.usecase.ObserveInternetAvailabilityUseCase
 import com.rossomak.flashcards.core.domain.usecase.ObservePermissionStatusUseCase
 import com.rossomak.flashcards.core.domain.usecase.ObservePremiumUseCase
@@ -69,6 +70,7 @@ class PreviewStudySessionViewModel @Inject constructor(
     private val requestPermission: RequestPermissionUseCase,
     private val observePremium: ObservePremiumUseCase,
     private val getPremium: GetPremiumUseCase,
+    private val isDailyVoiceLimitReached: IsDailyVoiceLimitReachedUseCase,
     private val observeInternetAvailability: ObserveInternetAvailabilityUseCase,
     private val voiceSettingsController: VoiceSettingsController,
 ) : ViewModel() {
@@ -411,8 +413,8 @@ class PreviewStudySessionViewModel @Inject constructor(
 
     /**
      * A Rated session with voice answering leaves this screen only online, with Premium confirmed by
-     * the server and then the microphone granted, so no one is asked for the microphone for a
-     * session they can't start. Anything else keeps the user here with voice answering selected.
+     * the server, the Daily Voice Limit not reached and then the microphone granted, so no one is
+     * asked for the microphone for a session they can't start. Anything else keeps the user here with voice answering selected.
      *
      * Ignored while a draw runs: [selectedCardIds] hasn't caught up with the latest edit yet, and
      * the button stays enabled so a draw served from cache doesn't blink it.
@@ -421,7 +423,7 @@ class PreviewStudySessionViewModel @Inject constructor(
         if (selectedCardIds.isEmpty() || sessionStartJob?.isActive == true || _state.value.isLoading) return
         sessionStartJob = viewModelScope.launch {
             if (_state.value.isMicPermissionNeeded) {
-                if (!ensurePremiumStatus()) return@launch
+                if (!ensureVoiceAnsweringAvailable()) return@launch
                 if (!ensureMicPermission()) return@launch
             }
             eventChannel.send(_state.value.toSessionDestination(categoryId = route.categoryId, cardIds = selectedCardIds))
@@ -431,10 +433,11 @@ class PreviewStudySessionViewModel @Inject constructor(
     /**
      * Asks the server, never the followed value, which may be stale or unknown. Offline or unreachable
      * opens the offline dialog; not Premium turns voice answering off for this session and says the
-     * feature is coming soon. Returns false, with no dialog or message, when the settings changed
-     * during the check so the session no longer needs the microphone.
+     * feature is coming soon. A Premium User at the Daily Voice Limit has it turned off the same way,
+     * with its own message; a limit read that fails lets the session start. Returns false, with no dialog or
+     * message, when the settings changed during the check so the session no longer needs the microphone.
      */
-    private suspend fun ensurePremiumStatus(): Boolean {
+    private suspend fun ensureVoiceAnsweringAvailable(): Boolean {
         if (!_state.value.isOnline) {
             _state.update { it.copy(activeDialog = VoiceAnsweringOffline) }
             return false
@@ -442,8 +445,15 @@ class PreviewStudySessionViewModel @Inject constructor(
         _state.update { it.copy(isCheckingPremium = true) }
         val result = getPremium()
         val isPremium = result.getOrDefault(false)
+        val isLimitReached = isPremium && isDailyVoiceLimitReached().getOrDefault(false)
         val needsMicrophone = _state.value.isMicPermissionNeeded
-        val revertsToManual = needsMicrophone && result.isSuccess && !isPremium
+        val refusal = when {
+            !needsMicrophone || result.isFailure -> null
+            !isPremium -> PreviewStudySessionMessage.PremiumFeatureComingSoon
+            isLimitReached -> PreviewStudySessionMessage.DailyVoiceLimitReached
+            else -> null
+        }
+        val revertsToManual = refusal != null
         _state.update { state ->
             state.copy(
                 isCheckingPremium = false,
@@ -452,8 +462,8 @@ class PreviewStudySessionViewModel @Inject constructor(
                 activeDialog = if (needsMicrophone && result.isFailure) VoiceAnsweringOffline else state.activeDialog,
             )
         }
-        if (revertsToManual) _messages.tryEmit(PreviewStudySessionMessage.PremiumFeatureComingSoon)
-        return isPremium && needsMicrophone
+        refusal?.let(_messages::tryEmit)
+        return isPremium && !isLimitReached && needsMicrophone
     }
 
     /**

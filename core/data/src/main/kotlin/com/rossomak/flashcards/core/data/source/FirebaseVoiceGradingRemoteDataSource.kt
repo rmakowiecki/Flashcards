@@ -5,6 +5,7 @@ import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.StreamResponse
 import com.rossomak.flashcards.core.data.model.VoiceGradingStreamEventDto
+import com.rossomak.flashcards.core.domain.model.DailyVoiceLimitReachedException
 import com.rossomak.flashcards.core.domain.model.VoiceGradingEntitlementException
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -42,7 +43,7 @@ class FirebaseVoiceGradingRemoteDataSource @Inject constructor(
         }
         return streamCallable(payload)
             .map { response -> response.toStreamEventDto() }
-            .catch { throwable -> throw throwable.mapEntitlementRejection() }
+            .catch { throwable -> throw throwable.mapServerRejection() }
     }
 
     // Broad on purpose - the callable stream can fail with more than just FirebaseFunctionsException
@@ -64,7 +65,7 @@ class FirebaseVoiceGradingRemoteDataSource @Inject constructor(
     } catch (exception: CancellationException) {
         throw exception
     } catch (exception: Exception) {
-        Result.failure(exception.mapEntitlementRejection())
+        Result.failure(exception.mapServerRejection())
     }
 
     private fun streamCallable(payload: Map<String, Any>): Flow<StreamResponse> =
@@ -103,15 +104,24 @@ class FirebaseVoiceGradingRemoteDataSource @Inject constructor(
         else -> error("Unknown StreamResponse subtype: $this")
     }
 
-    /** A server-side entitlement rejection (PERMISSION_DENIED) surfaces as [VoiceGradingEntitlementException]. */
-    private fun Throwable.mapEntitlementRejection(): Throwable =
-        if (this is FirebaseFunctionsException &&
-            code == FirebaseFunctionsException.Code.PERMISSION_DENIED
-        ) {
-            VoiceGradingEntitlementException(cause = this)
-        } else {
-            this
-        }
+    /**
+     * An entitlement rejection (PERMISSION_DENIED) surfaces as [VoiceGradingEntitlementException], and a
+     * Daily Voice Limit rejection (RESOURCE_EXHAUSTED) as [DailyVoiceLimitReachedException].
+     */
+    private fun Throwable.mapServerRejection(): Throwable = when ((this as? FirebaseFunctionsException)?.serverStatus()) {
+        FirebaseFunctionsException.Code.PERMISSION_DENIED -> VoiceGradingEntitlementException(cause = this)
+        FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED -> DailyVoiceLimitReachedException(cause = this)
+        else -> this
+    }
+
+    /**
+     * The status the server rejected the call with. A streamed call reports every server rejection as
+     * INTERNAL and carries the server's error, with its status name, in [FirebaseFunctionsException.details].
+     */
+    private fun FirebaseFunctionsException.serverStatus(): FirebaseFunctionsException.Code {
+        val status = (details as? Map<*, *>)?.get(FIELD_ERROR_STATUS) as? String
+        return FirebaseFunctionsException.Code.entries.firstOrNull { it.name == status } ?: code
+    }
 
     private fun encodeWav(wavBytes: ByteArray): String = Base64.encodeToString(wavBytes, Base64.NO_WRAP)
 
@@ -126,5 +136,6 @@ class FirebaseVoiceGradingRemoteDataSource @Inject constructor(
         const val FIELD_GRADE = "grade"
         const val FIELD_FEEDBACK = "feedback"
         const val FIELD_SPOKEN_FEEDBACK = "spoken_feedback"
+        const val FIELD_ERROR_STATUS = "status"
     }
 }

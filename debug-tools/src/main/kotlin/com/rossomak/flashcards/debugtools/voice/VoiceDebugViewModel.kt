@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.media.AudioDeviceInfo
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rossomak.flashcards.core.domain.model.DailyVoiceLimitReachedException
 import com.rossomak.flashcards.core.domain.usecase.TranscribeAndSanitizeUseCase
 import com.rossomak.flashcards.core.ui.composables.voice.stateInVoiceBarsLevels
 import com.rossomak.flashcards.core.voice.AudioRouteManager
@@ -208,7 +209,8 @@ class VoiceDebugViewModel @Inject constructor(
                         _state.update { it.copy(transcriptionResult = transcript) }
                     }
                     .onFailure { error ->
-                        _state.update { it.copy(transcriptionResult = "ERROR: ${error.message}") }
+                        val result = if (error is DailyVoiceLimitReachedException) DAILY_VOICE_LIMIT_RESULT else "ERROR: ${error.message}"
+                        _state.update { it.copy(transcriptionResult = result) }
                     }
             } finally {
                 _state.update { it.copy(isTranscribing = false) }
@@ -273,5 +275,6 @@ class VoiceDebugViewModel @Inject constructor(
         const val RAW_CLIP_DURATION_MS = 3_000L
         const val MAX_LOG_LINES = 12
         const val IDLE_ROUTE_LABEL = "Idle"
+        const val DAILY_VOICE_LIMIT_RESULT = "DAILY VOICE LIMIT REACHED: the server refuses voice answers until midnight UTC"
     }
 }

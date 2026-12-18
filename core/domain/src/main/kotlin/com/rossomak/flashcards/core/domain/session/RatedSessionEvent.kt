@@ -12,6 +12,9 @@ sealed interface RatedSessionEvent {
     data object VoiceAnswerGradingPause : RatedSessionEvent
     data object VoiceAnswerCaptureUnavailable : RatedSessionEvent
 
+    /** The Daily Voice Limit is used up; voice answering pauses on the current card. */
+    data object VoiceAnswerDailyLimitReached : RatedSessionEvent
+
     /** A text-to-speech engine could not start; the session is paused until resumed. */
     data object VoicePlaybackUnavailable : RatedSessionEvent
 

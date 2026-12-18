@@ -24,6 +24,8 @@
     <string name="study_session_voice_answer_skip_message">No answer heard, moving on.</string>
     <string name="study_session_voice_answer_skip_pause_message">No answer heard 3 times in a row, pausing the session.</string>
     <string name="study_session_voice_answer_grading_pause_spoken_message">Grading isn\'t working right now. Pausing.</string>
+    <string name="study_session_voice_answer_daily_limit_spoken_message">You\'ve used today\'s voice answers. Pausing.</string>
+    <string name="study_session_voice_answer_daily_limit_message">You\'ve used today\'s voice answers. Voice answering is back tomorrow, and you can keep studying with manual rating in a new session.</string>
     <string name="study_session_voice_answer_grading_pause_message">Grading isn\'t working right now, pausing the session.</string>
     <string name="study_session_report_failure_message">Failed to submit report</string>
     <string name="study_session_curate_flashcard_cd">Curate flashcard</string>
@@ -123,6 +125,7 @@
     <string name="preview_session_empty_state_message">Nothing meets the current filters. Reset them to try again.</string>
     <string name="preview_session_empty_state_reset_button">Reset filters</string>
     <string name="preview_session_voice_answering_info_title">Voice answering &amp; your privacy</string>
+    <string name="preview_session_daily_voice_limit_message">You\'ve used today\'s voice answers. Voice answering is back tomorrow, so this session uses manual rating.</string>
     <string name="preview_session_voice_answering_info_message">Voice answering listens through your microphone while a Rated session with voice answering is running. By using it, you agree that your spoken answers are recorded and sent to ElevenLabs, an external speech-recognition service, to be transcribed. We use them only to transcribe and grade your answer. ElevenLabs may keep them and use them to improve its services. Avoid saying personal information in your answers.</string>
     <string name="preview_session_voice_answering_info_ok_button">OK</string>
     <string name="preview_session_mic_permission_empty_state_title">Microphone access is off</string>

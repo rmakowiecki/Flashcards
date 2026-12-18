@@ -101,6 +101,7 @@ import com.rossomak.flashcards.feature.study.preview.PreviewDialog.QuickSessionS
 import com.rossomak.flashcards.feature.study.preview.PreviewDialog.RatedSessionVoiceAnswering
 import com.rossomak.flashcards.feature.study.preview.PreviewDialog.SessionCardCount
 import com.rossomak.flashcards.feature.study.preview.PreviewDialog.SessionMode
+import com.rossomak.flashcards.feature.study.preview.PreviewStudySessionMessage.DailyVoiceLimitReached
 import com.rossomak.flashcards.feature.study.preview.PreviewStudySessionMessage.MicPermissionStillDenied
 import com.rossomak.flashcards.feature.study.preview.PreviewStudySessionMessage.PremiumFeatureComingSoon
 import kotlin.time.Duration.Companion.milliseconds
@@ -139,6 +140,7 @@ fun PreviewStudySessionScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val micPermissionStillDeniedText = stringResource(CoreUiR.string.common_mic_permission_still_denied_message)
     val premiumComingSoonText = stringResource(R.string.preview_session_premium_coming_soon_message)
+    val dailyVoiceLimitText = stringResource(R.string.preview_session_daily_voice_limit_message)
     val snackbarScope = rememberCoroutineScope()
     val closeSettingsSheetRequests = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
     observeAsEvents(viewModel.messages) { message ->
@@ -151,6 +153,13 @@ fun PreviewStudySessionScreen(
                 closeSettingsSheetRequests.tryEmit(Unit)
                 snackbarScope.launch {
                     snackbarHostState.showSnackbar(message = premiumComingSoonText, duration = SnackbarDuration.Short)
+                }
+            }
+
+            DailyVoiceLimitReached -> {
+                closeSettingsSheetRequests.tryEmit(Unit)
+                snackbarScope.launch {
+                    snackbarHostState.showSnackbar(message = dailyVoiceLimitText, duration = SnackbarDuration.Long)
                 }
             }
         }

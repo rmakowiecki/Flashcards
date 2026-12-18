@@ -55,6 +55,7 @@ import com.rossomak.flashcards.feature.study.rated.RatedStudySessionDestination.
 import com.rossomak.flashcards.feature.study.rated.RatedStudySessionMessage.CurationReportFailed
 import com.rossomak.flashcards.feature.study.rated.RatedStudySessionMessage.PlayIgnoredDuringCall
 import com.rossomak.flashcards.feature.study.rated.RatedStudySessionMessage.VoiceAnswerCaptureUnavailable
+import com.rossomak.flashcards.feature.study.rated.RatedStudySessionMessage.VoiceAnswerDailyLimitReached
 import com.rossomak.flashcards.feature.study.rated.RatedStudySessionMessage.VoiceAnswerGradingOffline
 import com.rossomak.flashcards.feature.study.rated.RatedStudySessionMessage.VoiceAnswerGradingPause
 import com.rossomak.flashcards.feature.study.rated.RatedStudySessionMessage.VoiceAnswerGradingServiceError
@@ -261,6 +262,7 @@ private fun resolveRatedStudySessionMessage(context: Context, message: RatedStud
     VoiceAnswerGradingPause -> context.getString(R.string.study_session_voice_answer_grading_pause_message)
     VoiceAnswerMicPermissionRevoked -> context.getString(R.string.study_session_voice_answer_mic_permission_revoked_message)
     VoiceAnswerCaptureUnavailable -> context.getString(R.string.study_session_voice_answer_capture_unavailable_message)
+    VoiceAnswerDailyLimitReached -> context.getString(R.string.study_session_voice_answer_daily_limit_message)
 }
 
 @Composable

@@ -5,6 +5,7 @@ import com.rossomak.flashcards.core.data.repository.DefaultAppShortcutsRepositor
 import com.rossomak.flashcards.core.data.repository.DefaultAuthRepository
 import com.rossomak.flashcards.core.data.repository.DefaultCardProgressRepository
 import com.rossomak.flashcards.core.data.repository.DefaultCurationRepository
+import com.rossomak.flashcards.core.data.repository.DefaultDailyVoiceLimitRepository
 import com.rossomak.flashcards.core.data.repository.DefaultFlashcardRepository
 import com.rossomak.flashcards.core.data.repository.DefaultOnboardingSubcategoriesRepository
 import com.rossomak.flashcards.core.data.repository.DefaultPremiumRepository
@@ -15,12 +16,14 @@ import com.rossomak.flashcards.core.data.repository.DefaultUserFavoritesReposito
 import com.rossomak.flashcards.core.data.repository.DefaultXpConfigRepository
 import com.rossomak.flashcards.core.data.source.AuthRemoteDataSource
 import com.rossomak.flashcards.core.data.source.CurationRemoteDataSource
+import com.rossomak.flashcards.core.data.source.DailyVoiceLimitRemoteDataSource
 import com.rossomak.flashcards.core.data.source.DeadLetteredSessionSubmissionLocalDataSource
 import com.rossomak.flashcards.core.data.source.FileDeadLetteredSessionSubmissionLocalDataSource
 import com.rossomak.flashcards.core.data.source.FilePendingSessionSubmissionLocalDataSource
 import com.rossomak.flashcards.core.data.source.FirebaseAuthRemoteDataSource
 import com.rossomak.flashcards.core.data.source.FirebaseSessionSubmissionRemoteDataSource
 import com.rossomak.flashcards.core.data.source.FirestoreCurationRemoteDataSource
+import com.rossomak.flashcards.core.data.source.FirestoreDailyVoiceLimitRemoteDataSource
 import com.rossomak.flashcards.core.data.source.FirestorePremiumRemoteDataSource
 import com.rossomak.flashcards.core.data.source.FirestoreRecentsRemoteDataSource
 import com.rossomak.flashcards.core.data.source.FirestoreUserFavoritesRemoteDataSource
@@ -33,6 +36,7 @@ import com.rossomak.flashcards.core.domain.repository.AppShortcutsRepository
 import com.rossomak.flashcards.core.domain.repository.AuthRepository
 import com.rossomak.flashcards.core.domain.repository.CardProgressRepository
 import com.rossomak.flashcards.core.domain.repository.CurationRepository
+import com.rossomak.flashcards.core.domain.repository.DailyVoiceLimitRepository
 import com.rossomak.flashcards.core.domain.repository.FlashcardRepository
 import com.rossomak.flashcards.core.domain.repository.NetworkAvailabilityGateway
 import com.rossomak.flashcards.core.domain.repository.OnboardingSubcategoriesRepository
@@ -108,6 +112,14 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindPremiumRemoteDataSource(impl: FirestorePremiumRemoteDataSource): PremiumRemoteDataSource
+
+    @Binds
+    @Singleton
+    abstract fun bindDailyVoiceLimitRepository(defaultDailyVoiceLimitRepository: DefaultDailyVoiceLimitRepository): DailyVoiceLimitRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDailyVoiceLimitRemoteDataSource(impl: FirestoreDailyVoiceLimitRemoteDataSource): DailyVoiceLimitRemoteDataSource
 
     @Binds
     abstract fun bindNetworkAvailabilityGateway(defaultNetworkAvailabilityGateway: DefaultNetworkAvailabilityGateway): NetworkAvailabilityGateway

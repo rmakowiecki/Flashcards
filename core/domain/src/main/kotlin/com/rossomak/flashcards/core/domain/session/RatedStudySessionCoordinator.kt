@@ -556,6 +556,7 @@ class RatedStudySessionCoordinator @Inject constructor(
                             logger.error { "Voice answer grading failed: ${event.reason}" }
                             dispatch(RatedSessionInput.GradingFailed(event.reason))
                         }
+                        VoiceAnswerGradingEvent.DailyLimitReached -> dispatch(RatedSessionInput.DailyVoiceLimitReached)
                     }
                 }
         }
