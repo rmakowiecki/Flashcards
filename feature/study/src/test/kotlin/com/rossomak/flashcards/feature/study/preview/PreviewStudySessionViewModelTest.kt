@@ -1,5 +1,9 @@
 package com.rossomak.flashcards.feature.study.preview
 
+import com.rossomak.flashcards.core.domain.model.DailyVoiceLimitCounter
+import java.time.ZoneOffset
+import java.time.LocalDate
+import java.time.Clock
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.rossomak.flashcards.core.domain.model.AppPermission
@@ -19,6 +23,7 @@ import com.rossomak.flashcards.core.domain.model.StudySessionPreferences
 import com.rossomak.flashcards.core.domain.model.Subcategory
 import com.rossomak.flashcards.core.domain.model.VoiceLabel
 import com.rossomak.flashcards.core.domain.model.VoiceSettings as SavedVoiceSettings
+import com.rossomak.flashcards.core.domain.repository.FakeDailyVoiceLimitRepository
 import com.rossomak.flashcards.core.domain.repository.FakeFlashcardRepository
 import com.rossomak.flashcards.core.domain.repository.FakeNetworkAvailabilityGateway
 import com.rossomak.flashcards.core.domain.repository.FakePermissionGateway
@@ -30,6 +35,7 @@ import com.rossomak.flashcards.core.domain.usecase.GetCategoryUseCase
 import com.rossomak.flashcards.core.domain.usecase.GetFlashcardsUseCase
 import com.rossomak.flashcards.core.domain.usecase.GetPremiumUseCase
 import com.rossomak.flashcards.core.domain.usecase.GetSubcategoriesUseCase
+import com.rossomak.flashcards.core.domain.usecase.IsDailyVoiceLimitReachedUseCase
 import com.rossomak.flashcards.core.domain.usecase.ObserveInternetAvailabilityUseCase
 import com.rossomak.flashcards.core.domain.usecase.ObservePermissionStatusUseCase
 import com.rossomak.flashcards.core.domain.usecase.ObservePremiumUseCase
@@ -97,6 +103,7 @@ class PreviewStudySessionViewModelTest {
     private val userPreferencesRepository = FakeUserPreferencesRepository()
     private val permissionGateway = FakePermissionGateway()
     private val premiumRepository = FakePremiumRepository()
+    private val dailyVoiceLimitRepository = FakeDailyVoiceLimitRepository()
     private val networkAvailabilityGateway = FakeNetworkAvailabilityGateway()
     private val voiceSettingsController: VoiceSettingsController = mockk(relaxed = true)
 
@@ -198,6 +205,7 @@ class PreviewStudySessionViewModelTest {
         RequestPermissionUseCase(permissionGateway),
         ObservePremiumUseCase(premiumRepository),
         GetPremiumUseCase(premiumRepository),
+        IsDailyVoiceLimitReachedUseCase(dailyVoiceLimitRepository, Clock.systemUTC()),
         ObserveInternetAvailabilityUseCase(networkAvailabilityGateway),
         voiceSettingsController,
     )
@@ -2065,6 +2073,54 @@ class PreviewStudySessionViewModelTest {
         }
 
     @Test
+    fun `Start with voice answering at the Daily Voice Limit turns it off with its own message before any microphone prompt`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            markVoiceAnsweringInfoSeen()
+            dailyVoiceLimitRepository.counterResult =
+                Result.success(DailyVoiceLimitCounter(day = LocalDate.now(ZoneOffset.UTC), count = DAILY_VOICE_LIMIT, limit = DAILY_VOICE_LIMIT))
+            val viewModel = createVoiceAnsweringViewModel()
+
+            viewModel.messages.test {
+                viewModel.onStartSession()
+                advanceUntilIdle()
+
+                awaitItem() shouldBe PreviewStudySessionMessage.DailyVoiceLimitReached
+            }
+            viewModel.state.value.config.voiceAnsweringEnabled shouldBe false
+            viewModel.state.value.isCheckingPremium shouldBe false
+            studySessionPreferencesRepository.preferences.value.voiceAnsweringEnabled shouldBe true
+            permissionGateway.launchedRequests shouldBe emptyList()
+            viewModel.events.test { expectNoEvents() }
+        }
+
+    @Test
+    fun `Start with voice answering asks for the microphone when the Daily Voice Limit cannot be read`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            markVoiceAnsweringInfoSeen()
+            dailyVoiceLimitRepository.counterResult = Result.failure(IllegalStateException("timed out"))
+            val viewModel = createVoiceAnsweringViewModel()
+
+            viewModel.onStartSession()
+            advanceUntilIdle()
+
+            viewModel.state.value.config.voiceAnsweringEnabled shouldBe true
+            viewModel.state.value.activeDialog shouldBe null
+            permissionGateway.launchedRequests shouldBe listOf(AppPermission.RecordAudio)
+        }
+
+    @Test
+    fun `Start with voice answering does not read the Daily Voice Limit of a User who is not Premium`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            premiumRepository.getPremiumResult = Result.success(false)
+            val viewModel = createVoiceAnsweringViewModel()
+
+            viewModel.onStartSession()
+            advanceUntilIdle()
+
+            dailyVoiceLimitRepository.getCounterCallCount shouldBe 0
+        }
+
+    @Test
     fun `switching to manual answering during the Premium check shows no message, no prompt and starts nothing`() =
         runTest(mainDispatcherRule.testDispatcher) {
             markVoiceAnsweringInfoSeen()
@@ -2179,6 +2235,7 @@ class PreviewStudySessionViewModelTest {
 
     private companion object {
         const val CATEGORY_ICON_SVG = "<svg/>"
+        const val DAILY_VOICE_LIMIT = 100L
 
         /**
          * Verified (by the reshuffle tests above passing deterministically) to advance

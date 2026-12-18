@@ -1,10 +1,12 @@
 package com.rossomak.flashcards.feature.study.preview
 
+import java.time.Clock
 import androidx.lifecycle.SavedStateHandle
 import com.rossomak.flashcards.core.domain.model.FlashcardSortOrder
 import com.rossomak.flashcards.core.domain.model.SessionSourceType.SingleSubcategory
 import com.rossomak.flashcards.core.domain.model.StudyMode
 import com.rossomak.flashcards.core.domain.model.StudySessionPreferences
+import com.rossomak.flashcards.core.domain.repository.FakeDailyVoiceLimitRepository
 import com.rossomak.flashcards.core.domain.repository.FakeFlashcardRepository
 import com.rossomak.flashcards.core.domain.repository.FakeNetworkAvailabilityGateway
 import com.rossomak.flashcards.core.domain.repository.FakePermissionGateway
@@ -16,6 +18,7 @@ import com.rossomak.flashcards.core.domain.usecase.GetCategoryUseCase
 import com.rossomak.flashcards.core.domain.usecase.GetFlashcardsUseCase
 import com.rossomak.flashcards.core.domain.usecase.GetPremiumUseCase
 import com.rossomak.flashcards.core.domain.usecase.GetSubcategoriesUseCase
+import com.rossomak.flashcards.core.domain.usecase.IsDailyVoiceLimitReachedUseCase
 import com.rossomak.flashcards.core.domain.usecase.ObserveInternetAvailabilityUseCase
 import com.rossomak.flashcards.core.domain.usecase.ObservePermissionStatusUseCase
 import com.rossomak.flashcards.core.domain.usecase.ObservePremiumUseCase
@@ -66,6 +69,7 @@ class PreviewStudySessionSeedingTest {
     private val userPreferencesRepository = FakeUserPreferencesRepository()
     private val permissionGateway = FakePermissionGateway()
     private val premiumRepository = FakePremiumRepository()
+    private val dailyVoiceLimitRepository = FakeDailyVoiceLimitRepository()
     private val networkAvailabilityGateway = FakeNetworkAvailabilityGateway()
     private val voiceSettingsController: VoiceSettingsController = mockk(relaxed = true)
 
@@ -117,6 +121,7 @@ class PreviewStudySessionSeedingTest {
         RequestPermissionUseCase(permissionGateway),
         ObservePremiumUseCase(premiumRepository),
         GetPremiumUseCase(premiumRepository),
+        IsDailyVoiceLimitReachedUseCase(dailyVoiceLimitRepository, Clock.systemUTC()),
         ObserveInternetAvailabilityUseCase(networkAvailabilityGateway),
         voiceSettingsController,
     )

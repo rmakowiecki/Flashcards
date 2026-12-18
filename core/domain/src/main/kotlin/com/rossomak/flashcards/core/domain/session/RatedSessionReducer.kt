@@ -27,6 +27,7 @@ import com.rossomak.flashcards.core.domain.session.RatedSessionInput.CaptureFail
 import com.rossomak.flashcards.core.domain.session.RatedSessionInput.CardSkipped
 import com.rossomak.flashcards.core.domain.session.RatedSessionInput.FeedbackSkipRequested
 import com.rossomak.flashcards.core.domain.session.RatedSessionInput.GateTailElapsed
+import com.rossomak.flashcards.core.domain.session.RatedSessionInput.DailyVoiceLimitReached
 import com.rossomak.flashcards.core.domain.session.RatedSessionInput.GradingFailed
 import com.rossomak.flashcards.core.domain.session.RatedSessionInput.ManualRatingHoldElapsed
 import com.rossomak.flashcards.core.domain.session.RatedSessionInput.ManualRatingSubmitted
@@ -120,6 +121,7 @@ class RatedSessionReducer @Inject constructor(private val random: Random, privat
                 is TranscriptReady -> onTranscriptReady(input.transcript)
                 is VoiceAnswerGraded -> onVoiceAnswerGraded(input.grade)
                 is GradingFailed -> onGradingFailed(input.reason)
+                DailyVoiceLimitReached -> onDailyVoiceLimitReached()
                 is CaptureFailed -> onCaptureFailed()
                 is NoticeFinished -> onNoticeFinished(input.notice)
                 NoticeTailElapsed -> onNoticeTailElapsed()

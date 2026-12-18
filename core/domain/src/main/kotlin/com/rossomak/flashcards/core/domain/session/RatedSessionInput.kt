@@ -41,6 +41,9 @@ sealed interface RatedSessionInput {
     /** The grading service graded the spoken answer; its grade band becomes the Rating. */
     data class VoiceAnswerGraded(val grade: VoiceAnswerGrade) : RatedSessionInput
     data class GradingFailed(val reason: GradingFailureReason) : RatedSessionInput
+
+    /** The server refused the answer at the User's Daily Voice Limit. */
+    data object DailyVoiceLimitReached : RatedSessionInput
     data class CaptureFailed(val reason: VoiceCaptureFailureReason) : RatedSessionInput
     data class NoticeFinished(val notice: SpokenNotice) : RatedSessionInput
     data object NoticeTailElapsed : RatedSessionInput

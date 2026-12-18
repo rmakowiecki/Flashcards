@@ -109,6 +109,11 @@ service cloud.firestore {
       match /entitlement/premium {
         allow read: if request.auth != null && request.auth.uid == uid;
       }
+
+      // The Daily Voice Limit counter: owner-read-only, written only by the voice grading function.
+      match /usage/voiceGrading {
+        allow read: if request.auth != null && request.auth.uid == uid;
+      }
     }
   }
 }

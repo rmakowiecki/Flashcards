@@ -24,6 +24,9 @@ sealed interface SpokenNotice {
 
     /** The microphone stopped working; voice answering pauses on the current card. */
     data object CaptureFailed : SpokenNotice
+
+    /** The Daily Voice Limit is used up; voice answering pauses on the current card. */
+    data object DailyLimitReached : SpokenNotice
 }
 
 /** `true` for every notice that is not [SpokenNotice.Feedback]. */

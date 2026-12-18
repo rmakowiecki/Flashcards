@@ -96,7 +96,10 @@ flowchart TD
     VoicePremium -->|can't reach the server| NoConnection
     VoicePremium -->|no| ComingSoon[Voice off for this session\nSnackbar: premium feature, coming soon]
     ComingSoon --> PreviewStudySession
-    VoicePremium -->|yes| MicHandshake[/Privacy notice once · microphone request/]
+    VoicePremium -->|yes| VoiceLimit{Daily Voice Limit used up?\nread from the server}
+    VoiceLimit -->|yes| LimitReached[Voice off for this session\nSnackbar: today's voice answers are used]
+    LimitReached --> PreviewStudySession
+    VoiceLimit -->|no, or can't read it| MicHandshake[/Privacy notice once · microphone request/]
     MicHandshake -->|granted| RatedVoice
     FastDelivery -->|off| FastManual
     FastDelivery -->|on| FastReadAloud
@@ -119,6 +122,7 @@ flowchart TD
     Silence -->|yes| VoicePause[Spoken notice · session paused\nPlay resumes]
     Grade -->|grading failed| GradeFail[Snackbar · no Attempt consumed\nrepeated failures pause the session]
     Listen -->|microphone lost| CaptureFail[Snackbar · session paused\nPlay resumes]
+    Grade -->|Daily Voice Limit used up| LimitPause[Spoken notice and snackbar · session paused on the card\nno Attempt consumed · Play asks the server again]
     RatedVoice -->|microphone permission revoked| MicRevoked[Snackbar · session ends as abandoned]
     RatedVoice --> VoiceNext[/Next: skip the card\nre-queued, no Attempt consumed/]
     RatedVoice --> VoicePrevious[/Previous: restart the question/]

@@ -6,6 +6,7 @@ import com.rossomak.flashcards.core.data.source.VoiceGradingRemoteDataSource
 import com.rossomak.flashcards.core.domain.model.GradingFailureReason
 import com.rossomak.flashcards.core.domain.model.VoiceAnswerGrade
 import com.rossomak.flashcards.core.domain.model.VoiceAnswerGradingEvent
+import com.rossomak.flashcards.core.domain.model.DailyVoiceLimitReachedException
 import com.rossomak.flashcards.core.domain.model.VoiceGradingEntitlementException
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -101,6 +102,18 @@ class DefaultVoiceAnswerGradingRepositoryTest {
             awaitComplete()
         }
         currentTime shouldBe DefaultVoiceAnswerGradingRepository.GRADING_TIME_BUDGET.inWholeMilliseconds
+    }
+
+    @Test
+    fun `transcribeAndGradeSpokenAnswer ends a daily limit rejection with its own failure`() = runTest {
+        every {
+            voiceGradingRemoteDataSource.transcribeAndGradeSpokenAnswer(cardId, question, expectedAnswer, spokenAnswer, wavBytes)
+        } returns flow<VoiceGradingStreamEventDto> { throw DailyVoiceLimitReachedException() }
+
+        createRepository().transcribeAndGradeSpokenAnswer(cardId, question, expectedAnswer, spokenAnswer, wavBytes).test {
+            awaitItem() shouldBe VoiceAnswerGradingEvent.DailyLimitReached
+            awaitComplete()
+        }
     }
 
     @Test

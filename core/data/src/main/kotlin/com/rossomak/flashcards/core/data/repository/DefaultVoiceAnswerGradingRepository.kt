@@ -1,6 +1,7 @@
 package com.rossomak.flashcards.core.data.repository
 
 import com.rossomak.flashcards.core.common.loge
+import com.rossomak.flashcards.core.common.logi
 import com.rossomak.flashcards.core.data.model.VoiceGradingStreamEventDto
 import com.rossomak.flashcards.core.data.source.VoiceGradingRemoteDataSource
 import com.rossomak.flashcards.core.domain.model.GradingFailureReason
@@ -8,6 +9,7 @@ import com.rossomak.flashcards.core.domain.model.GradingFailureReason.NoConnecti
 import com.rossomak.flashcards.core.domain.model.GradingFailureReason.ServiceError
 import com.rossomak.flashcards.core.domain.model.VoiceAnswerGrade
 import com.rossomak.flashcards.core.domain.model.VoiceAnswerGradingEvent
+import com.rossomak.flashcards.core.domain.model.DailyVoiceLimitReachedException
 import com.rossomak.flashcards.core.domain.repository.VoiceAnswerGradingRepository
 import javax.inject.Inject
 import kotlin.time.Duration
@@ -39,7 +41,8 @@ class DefaultVoiceAnswerGradingRepository internal constructor(
     /**
      * Collects the single streamed call (ADR-0028), re-emitting each wire event as a domain
      * [VoiceAnswerGradingEvent]. Any failure ends the flow with [VoiceAnswerGradingEvent.Failed]
-     * rather than throwing; only cancellation propagates.
+     * rather than throwing, or [VoiceAnswerGradingEvent.DailyLimitReached] when the server refused the
+     * answer at the Daily Voice Limit; only cancellation propagates.
      *
      * The whole call, transcript and grade, has [GRADING_TIME_BUDGET]. A call still running then
      * ends with [GradingFailureReason.NoConnection]. The server gives up just before this budget
@@ -95,8 +98,13 @@ class DefaultVoiceAnswerGradingRepository internal constructor(
             }
     }
         .catch { exception ->
-            loge(exception) { "Voice answer grading failed" }
-            emit(VoiceAnswerGradingEvent.Failed(exception.toFailureReason(NoConnection, ServiceError)))
+            if (exception is DailyVoiceLimitReachedException) {
+                logi { "Voice answer refused at the Daily Voice Limit" }
+                emit(VoiceAnswerGradingEvent.DailyLimitReached)
+            } else {
+                loge(exception) { "Voice answer grading failed" }
+                emit(VoiceAnswerGradingEvent.Failed(exception.toFailureReason(NoConnection, ServiceError)))
+            }
         }
         .flowOn(ioDispatcher)
 
