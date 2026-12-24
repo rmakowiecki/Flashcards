@@ -20,6 +20,7 @@ import com.rossomak.flashcards.core.domain.session.RatedSessionEffect.Emit
 import com.rossomak.flashcards.core.domain.session.RatedSessionEffect.SessionComplete
 import com.rossomak.flashcards.core.domain.session.RatedSessionEffect.StopListening
 import com.rossomak.flashcards.core.domain.session.RatedSessionEvent.VoiceAnswerCaptureUnavailable
+import com.rossomak.flashcards.core.domain.session.RatedSessionEvent.VoiceAnswerDailyLimitReached
 import com.rossomak.flashcards.core.domain.session.RatedSessionEvent.VoiceAnswerGradingFailed
 import com.rossomak.flashcards.core.domain.session.RatedSessionEvent.VoiceAnswerGradingPause
 import com.rossomak.flashcards.core.domain.session.RatedSessionEvent.VoiceAnswerSilencePause
@@ -189,6 +190,32 @@ internal fun RatedTransitionBuilder.onGradingFailed(reason: GradingFailureReason
 }
 
 /**
+ * The server refused the answer at the Daily Voice Limit. Like a microphone failure: no requeue, no
+ * Attempt, counts untouched; play starts the card over, so the server is asked again. The notice is
+ * not spoken when the User paused while grading ran.
+ */
+internal fun RatedTransitionBuilder.onDailyVoiceLimitReached() {
+    if (state.round.phase != Grading || !state.round.hasUtterance) return
+    pauseOnHeadCard(
+        notice = SpokenNotice.DailyLimitReached.takeUnless { state.isPausedWhileGrading },
+        reason = VoiceAnswerPauseReason.DailyLimitReached,
+        event = VoiceAnswerDailyLimitReached,
+    )
+}
+
+/**
+ * Speaks [notice] if any, pauses voice answering for [reason] and presents the head card's question
+ * again, with its answer hidden: grading had already revealed it.
+ */
+private fun RatedTransitionBuilder.pauseOnHeadCard(notice: SpokenNotice?, reason: VoiceAnswerPauseReason, event: RatedSessionEvent) {
+    notice?.let { speakNotice(it) }
+    pauseVoiceAnswering(reason)
+    state = state.copy(isAnswerRevealed = false)
+    emit(RatedSessionEffect.PresentHeadQuestion)
+    emit(Emit(event))
+}
+
+/**
  * The microphone failed: voice answering pauses on the presented card, which starts over from its
  * question on resume. No requeue and no counter: the user did nothing wrong.
  */
@@ -197,16 +224,18 @@ internal fun RatedTransitionBuilder.onCaptureFailed() {
     emit(StopListening)
     emit(CancelSilenceTimer)
     emit(CancelGrading)
-    speakNotice(SpokenNotice.CaptureFailed)
-    pauseVoiceAnswering(VoiceAnswerPauseReason.CaptureFailed)
-    emit(RatedSessionEffect.PresentHeadQuestion)
-    emit(Emit(VoiceAnswerCaptureUnavailable))
+    pauseOnHeadCard(
+        notice = SpokenNotice.CaptureFailed,
+        reason = VoiceAnswerPauseReason.CaptureFailed,
+        event = VoiceAnswerCaptureUnavailable,
+    )
 }
 
 /**
  * The notice being spoken keeps speaking; everything else of the round stops. The player is paused
- * even when it already is, which drops an auto-resume it has pending from a lost audio focus: only
- * a play through the session may resume, and it resumes voice answering.
+ * even when it already is, which drops an auto-resume it has pending from a lost audio focus, and a
+ * temporary pause ends here too, so a closing dialog plays nothing: only a play through the session
+ * may resume, and it resumes voice answering.
  */
 private fun RatedTransitionBuilder.pauseVoiceAnswering(reason: VoiceAnswerPauseReason) {
     emit(RatedSessionEffect.PausePlayback)
@@ -217,6 +246,7 @@ private fun RatedTransitionBuilder.pauseVoiceAnswering(reason: VoiceAnswerPauseR
         round = VoiceAnswerRound(),
         isPausedAtAdvancePoint = false,
         isHeldAtAdvancePoint = false,
+        isPausedTemporarily = false,
         isPausedWhileGrading = false,
         isPausedAfterFeedback = false,
     )
@@ -322,5 +352,5 @@ internal fun RatedTransitionBuilder.onNoticeTailElapsed() {
 private val SpokenNotice.isAdvancing: Boolean
     get() = when (this) {
         is SpokenNotice.Feedback, SpokenNotice.SilenceSkip, is SpokenNotice.GradingFailed -> true
-        SpokenNotice.SilencePause, SpokenNotice.GradingPause, SpokenNotice.CaptureFailed -> false
+        SpokenNotice.SilencePause, SpokenNotice.GradingPause, SpokenNotice.CaptureFailed, SpokenNotice.DailyLimitReached -> false
     }

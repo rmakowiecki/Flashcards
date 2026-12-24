@@ -11,4 +11,10 @@ sealed interface PreviewStudySessionMessage {
      * closes the settings sheet, so the snackbar isn't hidden behind it.
      */
     data object PremiumFeatureComingSoon : PreviewStudySessionMessage
+
+    /**
+     * The User has used today's Daily Voice Limit, so voice answering is off for this session. Like
+     * [PremiumFeatureComingSoon], the screen closes the settings sheet first.
+     */
+    data object DailyVoiceLimitReached : PreviewStudySessionMessage
 }

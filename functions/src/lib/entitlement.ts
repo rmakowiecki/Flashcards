@@ -13,7 +13,7 @@ const SOURCE_AUTO_GRANT = "auto-grant";
 const ALREADY_EXISTS_CODE = 6;
 const USER_NOT_FOUND_CODE = "auth/user-not-found";
 
-function entitlementDocument(firestore: Firestore, uid: string) {
+export function entitlementDocument(firestore: Firestore, uid: string) {
   return firestore.collection(USERS_COLLECTION).doc(uid).collection(ENTITLEMENT_COLLECTION).doc(ENTITLEMENT_DOCUMENT);
 }
 

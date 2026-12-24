@@ -37,9 +37,10 @@ Short notices are spoken by a second, separate voice and, for a User watching, a
 - **Silence.** Nothing was heard in time. A notice says so, and the card is re-inserted unanswered, using no Attempt.
 - **Grading failure.** The answer could not be graded, either because there was no connection or because the service had a problem, and the notice names which. The card is re-inserted the same way. Its answer stays revealed through the notice, because the round reached grading.
 - **Three in a row.** The third silence in a row, or the third grading failure in a row, pauses voice answering with a notice instead. The two counts are separate, and a graded answer or a resume resets them.
-- **Microphone failure.** The microphone could not be prepared or did not start recording, or it stopped working. Voice answering pauses on the current card without re-inserting it.
+- **Microphone failure.** The microphone could not be prepared or did not start recording, or it stopped working. Voice answering pauses on the current card without re-inserting it. Its answer is hidden again, even when grading had revealed it.
+- **Daily Voice Limit.** The server refused the answer because the User has used today's [Daily Voice Limit](#daily-voice-limit). Voice answering pauses at once on the current card, with its own notice: voice answering is back tomorrow, and manual rating is available in a new session. The card is not re-inserted, its answer is hidden again, no Attempt is used, and the two in-a-row counts stay as they were. This is the only grading failure the User is told the cause of; every other one is a connection or service problem.
 
-A paused voice round offers only play. Play resumes voice answering from the current card's question. If the microphone permission is gone by then, the session ends instead ([study-session.md](study-session.md#session-termination)).
+A paused voice round offers only play. Play resumes voice answering from the current card's question. After the Daily Voice Limit, the next answer asks the server again, which refuses it cheaply until the limit resets. The User can leave the session as usual; the delivery never switches to manual rating. If the microphone permission is gone by then, the session ends instead ([study-session.md](study-session.md#session-termination)).
 
 ## Transport by phase
 
@@ -71,16 +72,27 @@ Capture runs only inside the session's foreground playback service, never outsid
 Each answer is one call to a streaming Firebase callable function, which carries the signed-in User's identity ([ADR-0029](../adr/0029-voice-grading-two-callables-payload-inferred-debug-mode.md)). The function:
 
 1. rejects a call without a valid App Check token ([ADR-0076](../adr/0076-app-check-on-the-callables.md)), a caller who is not **Premium**, or is a Guest ([Entitlement](#entitlement)), and an empty or oversized recording;
-2. transcribes the audio with ElevenLabs Scribe;
-3. has a language model clean the transcript: filler words and repetitions are normalized, and personal details the User happened to say are removed;
-4. streams that cleaned transcript back at once, so the app can show it before grading ends;
-5. has a language model grade the cleaned answer against the question and the expected answer, as a percentage and a rationale in two forms, one to show and one to speak, and returns them. The app also sends the card's spoken answer when it has one, so the spoken rationale reuses its wording. The server strips any markdown the model wrote, except short inline code in the shown form.
+2. counts the answer against the User's [Daily Voice Limit](#daily-voice-limit), or rejects it when the limit is used up;
+3. transcribes the audio with ElevenLabs Scribe;
+4. has a language model clean the transcript: filler words and repetitions are normalized, and personal details the User happened to say are removed;
+5. streams that cleaned transcript back at once, so the app can show it before grading ends;
+6. has a language model grade the cleaned answer against the question and the expected answer, as a percentage and a rationale in two forms, one to show and one to speak, and returns them. The app also sends the card's spoken answer when it has one, so the spoken rationale reuses its wording. The server strips any markdown the model wrote, except short inline code in the shown form.
 
 Both model steps use Gemini on Vertex AI. The app maps the percentage to a Rating: below 30 is Failed, 30 to 74 is Partial, 75 and above is Correct ([ADR-0031](../adr/0031-voice-answering-shared-tts-engine-silence-timeout-grade-bands.md)).
 
-The whole call runs within one time budget, with no retry, because a retry would upload the answer again inside the same budget. A call that runs out of time, or fails for lack of a connection, is a no-connection failure. The server gives up just before the app does, with its own error, so a slow service reads as a service problem. Every other failure, including a missing entitlement, is a service problem.
+The whole call runs within one time budget, with no retry, because a retry would upload the answer again inside the same budget. A call that runs out of time, or fails for lack of a connection, is a no-connection failure. The server gives up just before the app does, with its own error, so a slow service reads as a service problem. A Daily Voice Limit rejection is its own failure. Every other failure, including a missing entitlement, is a service problem.
 
-Called without a question and an expected answer, the same function only transcribes and cleans. The debug build's voice tab uses this mode. That tab tests each stage separately: voice activity detection, raw capture, obfuscation, transcription and grading.
+Called without a question and an expected answer, the same function only transcribes and cleans. The debug build's voice tab uses this mode; its calls count against the Daily Voice Limit too, and the tab shows a rejection as its own result. That tab tests each stage separately: voice activity detection, raw capture, obfuscation, transcription and grading.
+
+## Daily Voice Limit
+
+Every graded answer costs money, and every User is Premium for now, so each User may have only so many answers graded per day: the **Daily Voice Limit** ([ADR-0080](../adr/0080-daily-voice-limit-counted-server-side-per-utc-day.md)).
+
+- **What counts.** Every call that passes App Check, the Premium check and the payload checks counts, in one transaction before the first paid call. An answer whose grading later fails still counts, and so does a debug-mode call. A caller who is not Premium is never counted. Concurrent answers from one User cannot both take the last one.
+- **The limit.** One default for every User, a parameter of the function changed by redeploying, with no code change. An admin can give one User their own limit on their Premium record ([firestore-schema.md](firestore-schema.md#entitlement)).
+- **The day.** Midnight UTC, known only to the server; the app sends nothing it would have to trust. The notice says "tomorrow" and names no time.
+- **The counter.** The server records the day, the count and the limit in a document the User may read, so the Preview Study Session Screen can switch a User at the limit to manual rating before the session starts ([preview-study-session.md](preview-study-session.md#premium-and-connection)).
+- **Reaching it mid-session.** The server rejects the answer with its own error before any paid call, and voice answering pauses ([Notices and pauses](#notices-and-pauses)).
 
 ## Entitlement
 

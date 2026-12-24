@@ -41,6 +41,9 @@ const bugReportDoc = { uid: OWNER_UID, description: 'The study session froze.', 
 /** A minimal Premium record — rules don't inspect its shape. */
 const premiumDoc = { isPremium: true, source: 'auto-grant' };
 
+/** A Daily Voice Limit counter, as the voice grading function writes it. */
+const voiceGradingUsageDoc = { day: '2026-12-14', count: 3, limit: 100 };
+
 /** A minimal recents document — rules don't inspect its shape. */
 const recentsStateDoc = { entries: {} };
 
@@ -362,5 +365,44 @@ describe('users/{uid}/entitlement/premium (owner-read-only Premium record, ADR-0
 
     await assertFails(getDoc(anonRef));
     await assertFails(setDoc(anonRef, premiumDoc));
+  });
+});
+
+describe('users/{uid}/usage/voiceGrading (owner-read-only Daily Voice Limit counter)', () => {
+  const usagePath = (uid) => `users/${uid}/usage/voiceGrading`;
+
+  it('the owning user can read their own counter', async () => {
+    await seedAsAdmin(usagePath(OWNER_UID), voiceGradingUsageDoc);
+    const ownerDb = testEnv.authenticatedContext(OWNER_UID).firestore();
+
+    await assertSucceeds(getDoc(doc(ownerDb, usagePath(OWNER_UID))));
+  });
+
+  it('the owning user cannot create, update or delete their own counter', async () => {
+    const ownerDb = testEnv.authenticatedContext(OWNER_UID).firestore();
+    const ownRef = doc(ownerDb, usagePath(OWNER_UID));
+
+    await assertFails(setDoc(ownRef, voiceGradingUsageDoc));
+
+    await seedAsAdmin(usagePath(OWNER_UID), voiceGradingUsageDoc);
+    await assertFails(setDoc(ownRef, { ...voiceGradingUsageDoc, count: 0 }));
+    await assertFails(deleteDoc(ownRef));
+  });
+
+  it('a different authenticated user cannot read or write it', async () => {
+    await seedAsAdmin(usagePath(OWNER_UID), voiceGradingUsageDoc);
+    const otherDb = testEnv.authenticatedContext(OTHER_UID).firestore();
+    const foreignRef = doc(otherDb, usagePath(OWNER_UID));
+
+    await assertFails(getDoc(foreignRef));
+    await assertFails(setDoc(foreignRef, voiceGradingUsageDoc));
+  });
+
+  it('an unauthenticated request cannot read or write it', async () => {
+    await seedAsAdmin(usagePath(OWNER_UID), voiceGradingUsageDoc);
+    const anonRef = doc(testEnv.unauthenticatedContext().firestore(), usagePath(OWNER_UID));
+
+    await assertFails(getDoc(anonRef));
+    await assertFails(setDoc(anonRef, voiceGradingUsageDoc));
   });
 });

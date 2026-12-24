@@ -182,6 +182,9 @@ enum class VoiceAnswerPauseReason {
 
     /** The microphone stopped working. */
     CaptureFailed,
+
+    /** The server refused an answer because the Daily Voice Limit is used up. */
+    DailyLimitReached,
 }
 
 /** Why a whole Study Session is paused. */

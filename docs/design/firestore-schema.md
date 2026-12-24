@@ -52,12 +52,21 @@ meta/seed                                       → { value }
 ## Entitlement
 
 ```
-users/{uid}/entitlement/premium                 → { isPremium, source, grantedAt }
+users/{uid}/entitlement/premium                 → { isPremium, source, grantedAt, dailyVoiceLimit? }
 ```
 
 - **The User's Premium record.** `isPremium` is the only field any reader acts on. `source` says who wrote it (`auto-grant`, or `admin` for a console edit) and `grantedAt` when the auto-grant created it; both are for admins only.
 - **Owner-read-only.** The User may read their own record, so the app can follow Premium as it changes ([ADR-0070](../adr/0070-client-observes-premium-from-the-entitlement-record.md)). No client may write it. The paid Cloud Functions read it on every call ([voice-answering.md](voice-answering.md#entitlement)).
 - **Written only with the Admin SDK.** A function creates it when an Auth user is created, Guests included, and never overwrites an existing record ([ADR-0071](../adr/0071-premium-auto-granted-on-auth-user-creation.md)). An admin grants or revokes Premium by editing it in the console. Revoking sets `isPremium` to false and keeps the record, so the auto-grant cannot restore it.
+- **`dailyVoiceLimit?`** is one User's own **Daily Voice Limit**, set by an admin in the console to raise or lower it for that User. Only a non-negative integer counts; anything else falls back to the default ([voice-answering.md](voice-answering.md#daily-voice-limit)).
+
+```
+users/{uid}/usage/voiceGrading                  → { day, count, limit }
+```
+
+- **The User's Daily Voice Limit counter.** `day` is the UTC calendar day (`YYYY-MM-DD`) of the last counted answer, `count` the answers counted that day, and `limit` the limit they were counted against. A `day` other than today's UTC day means no answers counted today.
+- **Owner-read-only.** The User may read it, so the Preview Study Session Screen can tell they are at the limit before starting Voice Answering. No client may write it.
+- **Written only by `transcribeAndGradeSpokenAnswer`**, in one transaction before its paid calls ([ADR-0080](../adr/0080-daily-voice-limit-counted-server-side-per-utc-day.md)). A rejected answer writes nothing, so `limit` changes only with the next counted answer. A User already at the limit when it is raised, by an admin or by redeploying a higher default, stays read as at the limit until the next UTC day; an admin raising one User's limit edits `limit` here too. Account Deletion removes it with the rest of `users/{uid}`.
 - The `users/{uid}` document itself has no fields and no client access. Every per-User document lives in a subcollection below it: identity and entitlement are kept apart from the scoring state in `progress`, which is the only state a session commit changes.
 
 ## Favorites
