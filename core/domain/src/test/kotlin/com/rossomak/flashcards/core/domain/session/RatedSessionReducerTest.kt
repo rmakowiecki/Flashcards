@@ -528,6 +528,21 @@ class RatedSessionReducerTest {
     }
 
     @Test
+    fun `a daily limit rejection hides the answer grading revealed`() {
+        val grading = voiceSession().grading()
+        grading.isAnswerRevealed shouldBe true
+
+        reducer.reduce(grading, RatedSessionInput.DailyVoiceLimitReached).state.isAnswerRevealed shouldBe false
+    }
+
+    @Test
+    fun `a capture failure during grading hides the answer grading revealed`() {
+        val grading = voiceSession().grading()
+
+        reducer.reduce(grading, CaptureFailed(VoiceCaptureFailureReason.BluetoothMicUnavailable)).state.isAnswerRevealed shouldBe false
+    }
+
+    @Test
     fun `a daily limit rejection while paused pauses voice answering without its notice`() {
         val transition = reducer.reduce(voiceSession().grading().paused(), RatedSessionInput.DailyVoiceLimitReached)
 

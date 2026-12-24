@@ -203,10 +203,14 @@ internal fun RatedTransitionBuilder.onDailyVoiceLimitReached() {
     )
 }
 
-/** Speaks [notice] if any, pauses voice answering for [reason] and presents the head card's question again. */
+/**
+ * Speaks [notice] if any, pauses voice answering for [reason] and presents the head card's question
+ * again, with its answer hidden: grading had already revealed it.
+ */
 private fun RatedTransitionBuilder.pauseOnHeadCard(notice: SpokenNotice?, reason: VoiceAnswerPauseReason, event: RatedSessionEvent) {
     notice?.let { speakNotice(it) }
     pauseVoiceAnswering(reason)
+    state = state.copy(isAnswerRevealed = false)
     emit(RatedSessionEffect.PresentHeadQuestion)
     emit(Emit(event))
 }
