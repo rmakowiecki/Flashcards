@@ -40,7 +40,7 @@ No instrumented (`androidTest`) tests exist yet, so no emulator step is configur
 
 The upload key was rotated in December 2026 after the development machine that held it was compromised. The keys that sign installs were never on that machine: Google generated them, and none matched the old upload key. To rotate again:
 
-1. Generate a new PKCS12 keystore outside the repo (store and key password the same) and back it up in the password manager.
+1. On a machine known to be clean (a fresh or reinstalled one, never the one that held the old key), generate a new PKCS12 keystore outside the repo with an RSA key of at least 2048 bits, which Play requires for upload keys (`keytool -genkeypair -storetype PKCS12 -keyalg RSA -keysize 4096 ...`). Use the same store and key password, and back both up in the password manager. If the new key may have been exposed before it became valid, request another reset from a clean machine.
 2. Export its certificate with `keytool -export -rfc -keystore <keystore> -alias <alias> -file upload_certificate.pem`.
 3. Play Console → Test and release → App integrity → App signing → Upload key → Request reset. Pick the reason and upload the PEM. The new key becomes valid about two days later; the console shows the exact time, and Play does not accept uploads signed with the new key before then.
 4. Point `RELEASE_*` in `local.properties` at the new keystore, and replace the keystore and secrets in Bitrise if they are stored there.
