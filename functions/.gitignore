@@ -5,3 +5,5 @@ firebase-debug.log*
 .runtimeconfig.json
 .env
 .env.*
+# The one committed dotenv file: non-secret parameters only.
+!/.env.flashcards-8ad6d

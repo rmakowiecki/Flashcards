@@ -35,4 +35,7 @@ sealed interface RatedStudySessionMessage {
      * answering pauses on the current card; the session continues once the user resumes.
      */
     data object VoiceAnswerCaptureUnavailable : RatedStudySessionMessage
+
+    /** The Daily Voice Limit is used up; voice answering pauses on the current card. */
+    data object VoiceAnswerDailyLimitReached : RatedStudySessionMessage
 }

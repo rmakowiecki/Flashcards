@@ -504,6 +504,74 @@ class RatedSessionReducerTest {
     }
 
     @Test
+    fun `a daily limit rejection speaks its notice, pauses and restarts the card, without requeue or counting`() {
+        val beforeLimit = voiceSession().silence().noticesOver().gradingFailure().noticesOver()
+        val grading = beforeLimit.grading()
+
+        val transition = reducer.reduce(grading, RatedSessionInput.DailyVoiceLimitReached)
+
+        transition.effects shouldBe listOf(
+            SpeakNotice(SpokenNotice.DailyLimitReached),
+            PausePlayback,
+            StopVoiceAnswering,
+            CancelGrading,
+            PresentHeadQuestion,
+            Emit(RatedSessionEvent.VoiceAnswerDailyLimitReached),
+        )
+        with(transition.state) {
+            queue shouldBe grading.queue
+            voiceAnswerPauseReason shouldBe VoiceAnswerPauseReason.DailyLimitReached
+            consecutiveSilenceCount shouldBe beforeLimit.consecutiveSilenceCount
+            consecutiveGradingFailureCount shouldBe beforeLimit.consecutiveGradingFailureCount
+        }
+        reducer.reduce(transition.state, NoticeFinished(SpokenNotice.DailyLimitReached)).effects.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a daily limit rejection hides the answer grading revealed`() {
+        val grading = voiceSession().grading()
+        grading.isAnswerRevealed shouldBe true
+
+        reducer.reduce(grading, RatedSessionInput.DailyVoiceLimitReached).state.isAnswerRevealed shouldBe false
+    }
+
+    @Test
+    fun `a capture failure during grading hides the answer grading revealed`() {
+        val grading = voiceSession().grading()
+
+        reducer.reduce(grading, CaptureFailed(VoiceCaptureFailureReason.BluetoothMicUnavailable)).state.isAnswerRevealed shouldBe false
+    }
+
+    @Test
+    fun `a daily limit rejection while paused pauses voice answering without its notice`() {
+        val transition = reducer.reduce(voiceSession().grading().paused(), RatedSessionInput.DailyVoiceLimitReached)
+
+        transition.effects.filterIsInstance<SpeakNotice>().shouldBeEmpty()
+        transition.effects shouldContain Emit(RatedSessionEvent.VoiceAnswerDailyLimitReached)
+        transition.state.voiceAnswerPauseReason shouldBe VoiceAnswerPauseReason.DailyLimitReached
+    }
+
+    @Test
+    fun `a daily limit rejection under a dialog leaves the session paused when the dialog closes`() {
+        val paused = voiceSession().grading().temporarilyPaused().after(RatedSessionInput.DailyVoiceLimitReached)
+
+        paused.isPausedTemporarily shouldBe false
+        reducer.reduce(paused, TemporaryPauseEnded).effects.shouldBeEmpty()
+    }
+
+    @Test
+    fun `play after a daily limit rejection starts voice answering again from the question`() {
+        val paused = voiceSession().grading().after(RatedSessionInput.DailyVoiceLimitReached)
+            .after(NoticeFinished(SpokenNotice.DailyLimitReached), PlaybackChanged(VoicePlaybackState(isActive = true, isPlaying = false)))
+
+        val transition = reducer.reduce(paused, ResumeRequested(isMicrophoneGranted = true))
+
+        transition.effects shouldBe listOf(StartVoiceAnswering, Play)
+        transition.state.voiceAnswerPauseReason shouldBe null
+        transition.state.round.phase shouldBe VoiceAnswerPhase.WaitingForQuestion
+    }
+
+    @Test
     fun `a capture failure speaks its notice, pauses and restarts the card, without requeue or advance`() {
         val listening = voiceSession().listening()
 

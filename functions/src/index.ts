@@ -1,7 +1,8 @@
 import * as admin from "firebase-admin";
 import * as functionsV1 from "firebase-functions/v1";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { defineSecret } from "firebase-functions/params";
+import { defineInt, defineSecret } from "firebase-functions/params";
+import { countDailyVoiceAnswer } from "./lib/dailyVoiceLimit";
 import { grantPremiumToNewUser, requirePremiumCaller } from "./lib/entitlement";
 import { transcribeWithElevenLabsScribe } from "./lib/elevenlabs";
 import { sanitizeTranscript, gradeSanitizedTranscript } from "./lib/grading";
@@ -13,6 +14,8 @@ import { handleSubmitStudySessionCall } from "./lib/submitStudySession";
 admin.initializeApp();
 
 const elevenLabsApiKey = defineSecret("ELEVENLABS_API_KEY");
+// Answers one User may have graded per UTC day (ADR-0080); `dailyVoiceLimit` on a Premium record overrides it.
+const dailyVoiceLimit = defineInt("DAILY_VOICE_LIMIT", { default: 100 });
 
 const RUNTIME_OPTIONS = {
   region: "us-central1",
@@ -83,7 +86,7 @@ export const transcribeAndGradeSpokenAnswer = onCall<
   { ...RUNTIME_OPTIONS, timeoutSeconds: VOICE_GRADING_TIMEOUT_SECONDS, secrets: [elevenLabsApiKey] },
   async (request, response) => {
     const deadline = new RequestDeadline(VOICE_GRADING_DEADLINE_MS);
-    await requirePremiumCaller(admin.auth(), admin.firestore(), request);
+    const uid = await requirePremiumCaller(admin.auth(), admin.firestore(), request);
 
     const {
       question,
@@ -123,6 +126,7 @@ export const transcribeAndGradeSpokenAnswer = onCall<
     if (wavBuffer.length === 0) {
       throw new HttpsError("invalid-argument", "audio_base64 did not decode to any audio");
     }
+    await countDailyVoiceAnswer(admin.firestore(), uid, dailyVoiceLimit.value());
     const rawTranscript = await transcribeWithElevenLabsScribe(
       wavBuffer,
       elevenLabsApiKey.value(),

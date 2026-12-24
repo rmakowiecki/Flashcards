@@ -40,7 +40,8 @@ fun Flow<VoiceAnswerGradingEvent>.holdGradedUntilTranscriptShown(
             .onEach { event ->
                 when (event) {
                     is VoiceAnswerGradingEvent.TranscriptReady -> transcriptShownAt = timeSource.markNow()
-                    is VoiceAnswerGradingEvent.Graded, is VoiceAnswerGradingEvent.Failed -> holdTranscript()
+                    is VoiceAnswerGradingEvent.Graded, is VoiceAnswerGradingEvent.Failed, VoiceAnswerGradingEvent.DailyLimitReached ->
+                        holdTranscript()
                 }
             }
     )

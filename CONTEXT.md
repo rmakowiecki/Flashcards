@@ -108,6 +108,10 @@ _Avoid_: Score, Grade, Answer, Response
 A Rated-Study-Sessions-only mechanic that replaces manual reveal-and-self-rate with hands-free listen-transcribe-grade: the shared Fast-mode TTS engine reads the question, the app listens for a spoken answer, transcribes and grades it, and the resulting grade band becomes the Flashcard's **Rating** exactly as a manual tap would. Off by default. Selectable up front as a row on the **Preview Study Session Screen** (ADR-0030) — this is a decision made once at session entry, with no way to change it once the session has started. Enabling it auto-enables question TTS through the same engine Fast mode uses, but stops after the question — it never auto-progresses to reading the answer. The microphone is requested on the Preview Study Session Screen's Start tap, preceded once ever by a privacy info notice. A session's delivery mode never changes after it starts: a voice-answering session never falls back to manual self-rating, and an unavailable voice engine pauses the session until the user resumes it.
 _Avoid_: Voice mode (voice is the delivery mechanism, not a Study Mode — see Study Mode's avoid list), Voice grading (grading is the mechanism inside the feature, not the feature's name), Rated Voice session (say a Rated Study Session with Voice Answering)
 
+**Daily Voice Limit**:
+The number of answers a User may have graded by **Voice Answering** per UTC calendar day: one default for every User, or the User's own limit when an admin set one. Counted and enforced by the server, before it pays for grading, so an answer whose grading fails still counts. At the limit, the Preview Study Session Screen starts the session with manual rating instead, and a running session pauses Voice Answering until the User plays again; its delivery never changes. Resets at midnight UTC.
+_Avoid_: Quota, Cap, Allowance, Voice limit
+
 **Terminal State**:
 A Flashcard's final outcome in a **Rated** Study Session, decided by the best **Rating** it achieved across all its Attempts. Three values: **Mastered** (Correct on any Attempt), **Partial** (never Correct, but Partial at least once), **Failed** (never better than Failed). A Flashcard reaches a Terminal State when it is rated Correct, when it exhausts its Attempts limit, or when a Partial Rating ends it under the user's re-queueing setting. Does not apply to Fast Study Sessions. See [ADR-0044](docs/adr/0044-three-valued-terminal-state.md).
 _Avoid_: Final state, End state, Result
@@ -209,6 +213,7 @@ _Avoid_: Account removal, Deactivation
 - An **Attempt** produces exactly one **Rating** *(Rated sessions only)*
 - **Voice Answering** is chosen up front for a **Rated** Study Session and fixed for its duration; its automatic grade produces a **Rating** the same way a manual tap does
 - **Voice Answering** is a **Premium** feature; a **Guest** is never **Premium**
+- A **User** may have at most their **Daily Voice Limit** of answers graded by **Voice Answering** per UTC day
 - A **Flashcard** in a **Rated** Study Session has at most as many **Attempts** as the User's configured limit (default 3, max 5)
 - A **Terminal State** is decided by the best **Rating** a Flashcard achieved: Correct → Mastered, else Partial → Partial, else Failed *(Rated sessions only)*
 - A **Flashcard** the User has any **Card Progress** for is **Studied**; a Flashcard whose Card Progress state is `Mastered` is in **Persistent Mastery** — so Persistent Mastery is a subset of Studied

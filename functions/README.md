@@ -275,6 +275,11 @@ cd functions && npm run build && cd .. && npx firebase-tools deploy --only funct
 Firebase only actually updates functions whose source changed. Single function:
 `--only functions:transcribeAndGradeSpokenAnswer`.
 
+`functions/.env.flashcards-8ad6d` holds the functions' non-secret parameters, today only
+`DAILY_VOICE_LIMIT` (ADR-0080). It is the one dotenv file `functions/.gitignore` lets through, so a
+non-interactive deploy finds a value for every parameter. Change the limit there and redeploy.
+Secrets never go in it: they live in Secret Manager (see below).
+
 ## Secrets and cost hygiene
 
 - `ELEVENLABS_API_KEY` lives only in Secret Manager, bound only to `transcribeAndGradeSpokenAnswer`.

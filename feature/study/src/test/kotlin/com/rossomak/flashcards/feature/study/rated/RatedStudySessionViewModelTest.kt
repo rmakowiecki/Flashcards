@@ -65,6 +65,7 @@ import com.rossomak.flashcards.feature.study.chrome.StudySessionDialog.ExitSessi
 import com.rossomak.flashcards.feature.study.chrome.StudySessionDialog.ReportCurrentCardProblem
 import com.rossomak.flashcards.feature.study.rated.RatedStudySessionMessage.CurationReportFailed
 import com.rossomak.flashcards.feature.study.rated.RatedStudySessionMessage.VoiceAnswerCaptureUnavailable
+import com.rossomak.flashcards.feature.study.rated.RatedStudySessionMessage.VoiceAnswerDailyLimitReached
 import com.rossomak.flashcards.feature.study.rated.RatedStudySessionMessage.VoiceAnswerGradingOffline
 import com.rossomak.flashcards.feature.study.rated.RatedStudySessionMessage.VoiceAnswerGradingPause
 import com.rossomak.flashcards.feature.study.rated.RatedStudySessionMessage.VoiceAnswerGradingServiceError
@@ -1291,22 +1292,38 @@ class RatedStudySessionViewModelTest {
 
     @Test
     fun `a grading failure without a connection shows Pending with the offline message`() = runTest(mainDispatcherRule.testDispatcher) {
-        messageAndSheetModeForGradingFailure(GradingFailureReason.NoConnection) shouldBe (VoiceAnswerGradingOffline to RatedVoiceSheetMode.Pending)
+        messageAndSheetModeForGradingEnd(VoiceAnswerGradingEvent.Failed(GradingFailureReason.NoConnection)) shouldBe (VoiceAnswerGradingOffline to RatedVoiceSheetMode.Pending)
     }
 
     @Test
     fun `a grading service failure shows Pending with the service error message`() = runTest(mainDispatcherRule.testDispatcher) {
-        messageAndSheetModeForGradingFailure(GradingFailureReason.ServiceError) shouldBe (VoiceAnswerGradingServiceError to RatedVoiceSheetMode.Pending)
+        messageAndSheetModeForGradingEnd(VoiceAnswerGradingEvent.Failed(GradingFailureReason.ServiceError)) shouldBe (VoiceAnswerGradingServiceError to RatedVoiceSheetMode.Pending)
     }
 
-    private suspend fun TestScope.messageAndSheetModeForGradingFailure(failure: GradingFailureReason): Pair<RatedStudySessionMessage, RatedVoiceSheetMode> {
+    @Test
+    fun `a daily limit rejection shows its own message and pauses voice answering on the current card`() = runTest(mainDispatcherRule.testDispatcher) {
         val viewModel = createVoiceViewModel()
+        val presentedCardId = viewModel.state.value.flashcards.first().id
+
+        messageAndSheetModeForGradingEnd(VoiceAnswerGradingEvent.DailyLimitReached, viewModel).first shouldBe VoiceAnswerDailyLimitReached
+        viewModel.state.value.isVoiceAnswerPaused shouldBe true
+        viewModel.state.value.flashcards.first().id shouldBe presentedCardId
+
+        finishNotice()
+
+        viewModel.state.value.voiceSheetMode shouldBe RatedVoiceSheetMode.Transport
+    }
+
+    private suspend fun TestScope.messageAndSheetModeForGradingEnd(
+        gradingEnd: VoiceAnswerGradingEvent,
+        viewModel: RatedStudySessionViewModel = createVoiceViewModel(),
+    ): Pair<RatedStudySessionMessage, RatedVoiceSheetMode> {
         lateinit var message: RatedStudySessionMessage
         viewModel.messages.test {
             answer(
                 flow {
                     emit(VoiceAnswerGradingEvent.TranscriptReady(SPOKEN_TRANSCRIPT))
-                    emit(VoiceAnswerGradingEvent.Failed(failure))
+                    emit(gradingEnd)
                 },
             )
             advanceTimeBy(MIN_TRANSCRIPT_DISPLAY)

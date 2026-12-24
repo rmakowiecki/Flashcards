@@ -20,6 +20,7 @@ import com.rossomak.flashcards.core.domain.session.RatedSessionEvent.PlayIgnored
 import com.rossomak.flashcards.core.domain.session.RatedSessionEvent.SessionDiscarded
 import com.rossomak.flashcards.core.domain.session.RatedSessionEvent.SessionEnded
 import com.rossomak.flashcards.core.domain.session.RatedSessionEvent.VoiceAnswerCaptureUnavailable
+import com.rossomak.flashcards.core.domain.session.RatedSessionEvent.VoiceAnswerDailyLimitReached
 import com.rossomak.flashcards.core.domain.session.RatedSessionEvent.VoiceAnswerGradingFailed
 import com.rossomak.flashcards.core.domain.session.RatedSessionEvent.VoiceAnswerGradingPause
 import com.rossomak.flashcards.core.domain.session.RatedSessionEvent.VoiceAnswerSilencePause
@@ -156,6 +157,7 @@ class RatedStudySessionViewModel @Inject constructor(
             is VoiceAnswerGradingFailed -> _messages.tryEmit(event.reason.toMessage())
             VoiceAnswerGradingPause -> _messages.tryEmit(RatedStudySessionMessage.VoiceAnswerGradingPause)
             VoiceAnswerCaptureUnavailable -> _messages.tryEmit(RatedStudySessionMessage.VoiceAnswerCaptureUnavailable)
+            VoiceAnswerDailyLimitReached -> _messages.tryEmit(RatedStudySessionMessage.VoiceAnswerDailyLimitReached)
             VoicePlaybackUnavailable -> _messages.tryEmit(RatedStudySessionMessage.VoicePlaybackUnavailable)
             PlayIgnoredDuringCall -> _messages.tryEmit(RatedStudySessionMessage.PlayIgnoredDuringCall)
             is ExternalTransportCommand -> onExternalTransportCommand(event.command)

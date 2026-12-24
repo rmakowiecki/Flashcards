@@ -72,11 +72,12 @@ While Voice Answering is on and the device has no internet connection, a warning
 
 ## Premium and connection
 
-Voice Answering is a **Premium** feature, and it needs an internet connection, both to confirm Premium and to grade each answer. A Rated session with Voice Answering checks both on the Start tap, before anything about the microphone:
+Voice Answering is a **Premium** feature, limited by the **Daily Voice Limit**, and it needs an internet connection, both to confirm Premium and to grade each answer. A Rated session with Voice Answering checks both on the Start tap, before anything about the microphone:
 
 1. With no connection, a dialog says so and offers **Try again**, which runs Start again, and **Switch to manual**. Back closes it and leaves Voice Answering on.
 2. Otherwise Start asks the server whether the User is Premium. It never relies on a cached answer, and Start is disabled until the answer arrives. If the server can't be reached (no connection, unavailable or timed out), the same no-connection dialog opens. Any other refusal of the read counts as not Premium. The dialog speaks only of the connection: Rated Voice sessions need a stable internet connection.
 3. A User who is not Premium has Voice Answering switched off for this session and sees a snackbar: "Sorry, this is a premium feature and it's coming soon!". The settings sheet closes first if it is open, so the snackbar isn't hidden behind it. Nothing starts and the saved default is left alone: the user sees the row change to manual and taps Start again. The app has no way to buy Premium yet, so it makes no offer.
+4. A Premium User then has their **Daily Voice Limit** counter read from the server, never the cache ([voice-answering.md](voice-answering.md#daily-voice-limit)). A counter from an earlier UTC day counts as nothing used. At the limit, Voice Answering is switched off for this session the same way as for a User who is not Premium, with its own snackbar, the same text as the in-session notice. A read that fails or takes too long starts Voice Answering anyway and leaves the decision to the server.
 
 Switching to manual from the no-connection dialog turns Voice Answering off for this session only and leaves the saved default alone. It starts nothing: the user sees the change and taps Start. A manual Rated session and a Fast session need neither a connection nor Premium. Settings stay editable while the Premium check runs; if they change so the session no longer uses Voice Answering, the check ends with no message, no microphone request and nothing started, and the user taps Start again.
 

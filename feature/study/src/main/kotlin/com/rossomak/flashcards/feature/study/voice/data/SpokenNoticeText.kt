@@ -27,6 +27,7 @@ internal fun Context.spokenText(notice: SpokenNotice): String = when (notice) {
     }
     SpokenNotice.GradingPause -> getString(R.string.study_session_voice_answer_grading_pause_spoken_message)
     SpokenNotice.CaptureFailed -> getString(R.string.study_session_voice_answer_capture_unavailable_spoken_message)
+    SpokenNotice.DailyLimitReached -> getString(R.string.study_session_voice_answer_daily_limit_spoken_message)
 }
 
 /** The Rating's name as the feedback speaks it, where "Partial" alone would sound clipped. */
