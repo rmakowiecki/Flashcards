@@ -19,10 +19,10 @@ No instrumented (`androidTest`) tests exist yet, so no emulator step is configur
 | Name | Type | Purpose |
 |---|---|---|
 | `google-services.json` | Generic File Storage | Firebase config for the Android app. Contains both the release app (`com.rossomak.flashcards`) and debug app (`com.rossomak.flashcards.debug`) entries. Gitignored, per-dev/CI. |
-| `release.keystore` | Generic File Storage | Release signing key, which is the Play upload key: Google Play re-signs the published app with its own app-signing key (Play App Signing). Not used by any workflow until the planned `release/*` build. **Back up outside Bitrise too** (password manager): a lost upload key can be reset through Play support, but that takes days and blocks every upload meanwhile. |
+| `release.keystore` | Generic File Storage | Release signing key, which is the Play upload key: Google Play re-signs the published app with its own app-signing key (Play App Signing). **Not stored in Bitrise at the moment**: the previous key and its secrets were deleted when the upload key was rotated (see [Upload key rotation](#upload-key-rotation)). Upload the current keystore and the `RELEASE_*` secrets below together with the planned `release/*` workflow. Back it up outside Bitrise too (password manager): a lost upload key can be reset through Play Console, but that takes days and blocks every upload meanwhile. |
 | `RELEASE_STORE_FILE` | Secret env var / Gradle `-P` | Path to `release.keystore` once placed on the CI runner. |
 | `RELEASE_STORE_PASSWORD` | Secret env var | Release keystore store password. |
-| `RELEASE_KEY_ALIAS` | Secret env var | Release key alias (`flashcards-release`). |
+| `RELEASE_KEY_ALIAS` | Secret env var | Release key alias (`flashcards-upload`). |
 | `RELEASE_KEY_PASSWORD` | Secret env var | Release key password. Same value as `RELEASE_STORE_PASSWORD` — keystore is PKCS12, which requires store and key password to match. |
 | `GOOGLE_WEB_CLIENT_ID` | Secret env var | Currently only in local `local.properties`; needed in CI for the same `buildConfigField`. |
 
@@ -34,12 +34,22 @@ No instrumented (`androidTest`) tests exist yet, so no emulator step is configur
 
 - `app/build.gradle.kts` `signingConfigs.release` reads `storeFile`/`storePassword`/`keyAlias`/`keyPassword` via a `releaseSigningProperty()` helper: Gradle `-P` flags first (what Bitrise passes), falling back to `local.properties` (what local dev uses, same pattern as `GOOGLE_WEB_CLIENT_ID`). No repo-committed defaults either way — `assembleRelease` without either source set will fail by design.
 - Debug builds use the default debug keystore (unchanged, no setup needed).
-- **If the release keystore is ever regenerated**, its new SHA-1 must be re-registered in the Firebase console (Project settings → Your apps), or Google Sign-In (`feature:auth`) breaks on locally installed release-signed builds. Installs from Google Play are signed with the Play app-signing key, whose fingerprints are registered separately (see below).
+- **If the release keystore is ever regenerated**, its new SHA-1 must be registered in the Firebase console (Project settings → Your apps → `com.rossomak.flashcards`) and the old one removed, or Google Sign-In (`feature:auth`) breaks on locally installed release-signed builds. Installs from Google Play are signed with the Play app-signing key, whose fingerprints are registered separately (see below).
+
+## Upload key rotation
+
+The upload key was rotated in December 2026 after the development machine that held it was compromised. The keys that sign installs were never on that machine: Google generated them, and none matched the old upload key. To rotate again:
+
+1. On a machine known to be clean (a fresh or reinstalled one, never the one that held the old key), generate a new PKCS12 keystore outside the repo with an RSA key of at least 2048 bits, which Play requires for upload keys (`keytool -genkeypair -storetype PKCS12 -keyalg RSA -keysize 4096 ...`). Use the same store and key password, and back both up in the password manager. If the new key may have been exposed before it became valid, request another reset from a clean machine.
+2. Export its certificate with `keytool -export -rfc -keystore <keystore> -alias <alias> -file upload_certificate.pem`.
+3. Play Console → Test and release → App integrity → App signing → Upload key → Request reset. Pick the reason and upload the PEM. The new key becomes valid about two days later; the console shows the exact time, and Play does not accept uploads signed with the new key before then.
+4. Point `RELEASE_*` in `local.properties` at the new keystore, and replace the keystore and secrets in Bitrise if they are stored there.
+5. Swap the upload key's SHA-1 in Firebase (see [Signing](#signing)).
 
 ## Debug/release package split
 
 - `buildTypes.debug` sets `applicationIdSuffix = ".debug"`, so debug installs as `com.rossomak.flashcards.debug` alongside a release install of `com.rossomak.flashcards` on the same device — same signing-cert mismatch that would otherwise block co-installing them is sidestepped by using distinct package names instead.
-- This requires **two Firebase Android apps** under the one Firebase project: `com.rossomak.flashcards` (release, pre-existing) and `com.rossomak.flashcards.debug` (added for this). Each needs its own SHA-1 registered against it in the Firebase console. The release app also needs the Play app-signing SHA-1 and SHA-256, for sign-in and App Check's Play Integrity provider (ADR-0076).
+- This requires **two Firebase Android apps** under the one Firebase project: `com.rossomak.flashcards` (release, pre-existing) and `com.rossomak.flashcards.debug` (added for this). Each needs its own SHA-1 registered against it in the Firebase console. The release app also needs the Play app-signing SHA-1 and SHA-256, for sign-in and App Check's Play Integrity provider (ADR-0076). The app-signing key is a quantum-ready hybrid key, so Play lists a classical and a post-quantum key, plus the previous classical key that older Android versions still recognize: register the SHA-1 and SHA-256 of all three (Play Console → App signing → Copy all certificate fingerprints). After any app-signing key upgrade, add the new keys' fingerprints the same way.
 - Both apps' config lives in the single `google-services.json` (keyed internally by `package_name`) — one file, no per-build-type file swapping needed.
 - `app/src/debug/res/values/strings.xml` overrides `app_name` to "Flashcards Debug" so the two are visually distinguishable on-device too.
 
