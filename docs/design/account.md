@@ -74,7 +74,7 @@ Close or system back with text in the description asks whether to discard the re
 
 ## Open-source licenses
 
-A list of every library the release build ships, generated at build time, with each library's version and license. Its top app bar collapses as the list scrolls and carries the same faint network graph as the Account header. Tapping one opens a detail sheet with what the library is, its license text when the build bundled it, or a link to the license's web page when it did not, plus links to the library's website and source. The open sheet survives process death. A link no app can open shows a snackbar.
+A list of every library the release build ships, generated at build time, with each library's version and license. ElevenLabs has a row too, added by hand with a link to its terms: it is the service that transcribes spoken answers, not a library. The top app bar collapses as the list scrolls and carries the same faint network graph as the Account header. Tapping one opens a detail sheet with what the library is, its license text when the build bundled it, or a link to the license's web page when it did not, plus links to the library's website and source. The open sheet survives process death. A link no app can open shows a snackbar.
 
 ## Related
 

@@ -1,0 +1,15 @@
+{
+  "uniqueId": "elevenlabs",
+  "developers": [
+    {
+      "name": "ElevenLabs",
+      "organisationUrl": "https://elevenlabs.io"
+    }
+  ],
+  "name": "ElevenLabs",
+  "description": "The service that transcribes spoken answers in Voice Answering.",
+  "website": "https://elevenlabs.io",
+  "licenses": [
+    "ElevenLabs-Terms"
+  ]
+}
