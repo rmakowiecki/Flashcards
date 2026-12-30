@@ -285,6 +285,11 @@ Secrets never go in it: they live in Secret Manager (see below).
 - `ELEVENLABS_API_KEY` lives only in Secret Manager, bound only to `transcribeAndGradeSpokenAnswer`.
   Rotate via `functions:secrets:set` again (creates a new version; prune old versions manually).
 - Set a per-key credit/usage cap on the ElevenLabs dashboard as a second line of defense.
+- When ElevenLabs rejects a call because the credits are used up, `lib/elevenlabs.ts` logs
+  `ELEVENLABS_QUOTA_EXHAUSTED` at ERROR severity. The free plan sends no usage emails, so a log-based
+  alert on that text is the only warning. Create it once per project: Google Cloud console → Logs
+  Explorer, run the query `severity>=ERROR AND "ELEVENLABS_QUOTA_EXHAUSTED"`, then Create log alert
+  (under Actions), with an email notification channel and at least an hour between notifications.
 - Gemini via Vertex AI bills to the project's normal billing — no separate cap beyond the
   entitlement gate and whatever budget alerts you set on the project.
 - **Neither of these is a hard spend cap.** `isPremium` only gates *access* — a premium account can
