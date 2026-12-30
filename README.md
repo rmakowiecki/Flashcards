@@ -270,7 +270,7 @@ flowchart LR
     Integrity --> AppCheck
     App -- "reads content, progress, Recents, Premium;<br/>writes Favorites, Curation Requests" --> Firestore
     App -- "callables with App Check token;<br/>obfuscated answer audio" --> Functions
-    AppCheck -. "enforced on" .-> Functions
+    AppCheck -. "enforced on voice grading" .-> Functions
     Functions -- "sessions, Card Progress, XP, Streak,<br/>Recents, Bug Reports, Account Deletion" --> Firestore
     Functions -- "audio" --> Scribe
     Functions -- "clean transcript, grade" --> Gemini

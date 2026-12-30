@@ -34,7 +34,7 @@ Open the project in Android Studio and run the `app` configuration, or from the 
 ./gradlew :app:installDebug
 ```
 
-A fresh debug install must have its App Check debug token registered, or the Cloud Functions reject its callable requests, so session submission and voice grading fail. The steps are under "Registering a debug token" in [functions/README.md](../functions/README.md).
+A fresh debug install must have its App Check debug token registered, or the voice grading function rejects its requests, so Voice Answering fails. The steps are under "Registering a debug token" in [functions/README.md](../functions/README.md).
 
 ## Website
 
