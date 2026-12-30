@@ -23,9 +23,6 @@ const RUNTIME_OPTIONS = {
   // never sees the SDK give up while the function still runs.
   timeoutSeconds: 60,
   memory: "512MiB" as const,
-  // A call without a valid App Check token is rejected as `unauthenticated` before the handler runs
-  // (ADR-0076).
-  enforceAppCheck: true,
 };
 
 // Guard against oversized uploads before allocating a decode buffer or paying for downstream STT.
@@ -83,7 +80,14 @@ export const transcribeAndGradeSpokenAnswer = onCall<
   Promise<TranscribeAndGradeResult>,
   TranscribeAndGradeChunk
 >(
-  { ...RUNTIME_OPTIONS, timeoutSeconds: VOICE_GRADING_TIMEOUT_SECONDS, secrets: [elevenLabsApiKey] },
+  {
+    ...RUNTIME_OPTIONS,
+    timeoutSeconds: VOICE_GRADING_TIMEOUT_SECONDS,
+    secrets: [elevenLabsApiKey],
+    // The only callable that spends money on every call, so the only one that rejects a call without a
+    // valid App Check token (ADR-0076).
+    enforceAppCheck: true,
+  },
   async (request, response) => {
     const deadline = new RequestDeadline(VOICE_GRADING_DEADLINE_MS);
     const uid = await requirePremiumCaller(admin.auth(), admin.firestore(), request);

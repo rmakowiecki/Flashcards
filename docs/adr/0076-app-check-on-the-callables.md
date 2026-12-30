@@ -11,14 +11,18 @@ who is calling, not that the call comes from this app.
 
 ## Decision
 
-**Firebase App Check on the four callables.** Every call carries an App Check token next to the ID
-token; once enforced, a call without a valid one is rejected as `unauthenticated`.
+**Firebase App Check on the four callables, enforced on voice grading only.** Every call carries an
+App Check token next to the ID token. `transcribeAndGradeSpokenAnswer` rejects a call without a valid
+one as `unauthenticated`. `submitStudySession`, `submitBugReport` and `deleteAccount` accept it and
+only log the verdict: they cost next to nothing per call and check the caller's Auth session
+themselves, and a Play install that fails the integrity check should lose voice grading, never its
+progress or Account Deletion.
 
 **Play Integrity in release builds.** A release build attests through `PlayIntegrityAppCheckProviderFactory`.
 App Check requires the `PLAY_RECOGNIZED` app verdict, its default, and the `MEETS_DEVICE_INTEGRITY`
 device verdict, which it does not check by default. Only a copy Google Play recognizes, signed with the
 Play app-signing key, on a device that meets device integrity, gets a token. Rooted devices, custom
-ROMs, emulators and devices without Google Play services lose the callables. The `LICENSED` verdict is
+ROMs, emulators and devices without Google Play services lose Voice Answering. The `LICENSED` verdict is
 not required: the app is free, so anyone can hold a license.
 
 **Debug tokens in debug and profiling builds.** Both use `DebugAppCheckProviderFactory`; each
@@ -47,6 +51,9 @@ beside it. Consuming one per call would cost an attestation per callable request
 
 ## Alternatives considered
 
+- **Enforcement on all four callables.** It would also keep scripts out of the other three, but an
+  install whose attestation fails would keep its Pending Sessions queued forever and could not delete
+  its account from the app.
 - **No App Check in debug builds.** The server cannot tell a debug build from a script, so the
   callables would have to accept calls without a token, which leaves them open.
 - **A uid allowlist for debug builds.** Any Guest uid can be created by a script, and the list would
@@ -56,11 +63,12 @@ beside it. Consuming one per call would cost an attestation per callable request
 
 ## Consequences
 
-- A release build Google Play does not recognize (`installRelease`, internal app sharing) fails every
-  callable. Release builds are tested only through a Play track. A copy of the Play build sideloaded
+- A release build Google Play does not recognize (`installRelease`, internal app sharing) fails voice
+  grading. Release builds are tested only through a Play track. A copy of the Play build sideloaded
   onto another device that meets device integrity still gets a token.
-- A new developer device fails every callable until its debug token is registered: Pending Sessions
-  stay queued, and Voice Answering, Bug Reports and Account Deletion fail.
+- A new developer device fails voice grading until its debug token is registered.
+- A script with a valid ID token can call the other three callables. It can only write to its own
+  account, and Bug Reports are rate limited per User (ADR-0058).
 - An App Check rejection reaches the User through the same error paths as any other
   `unauthenticated` failure, with no message of its own.
 - Play Integrity's standard tier allows 10,000 attestations a day; each install attests about twice an
